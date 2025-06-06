@@ -29,6 +29,9 @@ function route(app) {
     app.post('/api/add-vehicle-to-shipment-request', transportProvidersRoutes);
     app.get('/api/filter-vehicle-in-shipment-request', transportProvidersRoutes);
 
+    //// staff route
+    app.get('/api/get-order-staff', shipmentRequestsRoutes);
+
     //// provider route prices
     app.post('/api/providerRoutePrices/create', providerRoutePricesRoutes);
 

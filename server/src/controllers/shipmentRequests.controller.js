@@ -52,31 +52,53 @@ class controllerShipmentRequests {
             specialRequirements,
             transportProviderId,
             containerSize,
+            weight,
+            length,
+            width,
         } = req.body;
 
-        const providerRoutePrices = await modelProviderRoutePrices.find({
-            pickupAddress,
-            dropoffAddress,
-            containerType,
-            containerSize: { $gte: containerSize },
-            providerId: transportProviderId,
-        });
-
-        if (providerRoutePrices.length === 0) {
-            const distance = await getDistanceBetweenAddresses(pickupAddress, dropoffAddress);
-            const adminRoutePrices = await modelAdminRoutePrices.find({
+        if (type === 'fcl') {
+            const providerRoutePrices = await modelProviderRoutePrices.find({
+                pickupAddress,
+                dropoffAddress,
                 containerType,
                 containerSize: { $gte: containerSize },
+                providerId: transportProviderId,
             });
 
-            const data = await Promise.all(
-                adminRoutePrices.map(async (adminRoutePrice) => {
-                    return {
-                        ...adminRoutePrice._doc,
-                        price: (adminRoutePrice.baseFee + adminRoutePrice.ratePerKm * distance).toFixed(0),
-                    };
-                }),
-            );
+            if (providerRoutePrices.length === 0) {
+                const distance = await getDistanceBetweenAddresses(pickupAddress, dropoffAddress);
+                const adminRoutePrices = await modelAdminRoutePrices.find({
+                    containerType,
+                    containerSize: { $gte: containerSize },
+                });
+
+                const data = await Promise.all(
+                    adminRoutePrices.map(async (adminRoutePrice) => {
+                        return {
+                            ...adminRoutePrice._doc,
+                            price: (adminRoutePrice.baseFee + adminRoutePrice.ratePerKm * distance).toFixed(0),
+                        };
+                    }),
+                );
+                const shipmentRequest = await modelShipmentRequest.create({
+                    userId: id,
+                    type,
+                    pickupAddress,
+                    dropoffAddress,
+                    containerType,
+                    specialRequirements,
+                    transportProviderId,
+                    containerSize,
+                    price: data[0].price,
+                });
+
+                return new Created({
+                    message: 'Shipment request created successfully',
+                    metadata: shipmentRequest,
+                }).send(res);
+            }
+
             const shipmentRequest = await modelShipmentRequest.create({
                 userId: id,
                 type,
@@ -86,7 +108,7 @@ class controllerShipmentRequests {
                 specialRequirements,
                 transportProviderId,
                 containerSize,
-                price: data[0].price,
+                price: providerRoutePrices[0].price,
             });
 
             return new Created({
@@ -95,22 +117,22 @@ class controllerShipmentRequests {
             }).send(res);
         }
 
-        const shipmentRequest = await modelShipmentRequest.create({
-            userId: id,
-            type,
-            pickupAddress,
-            dropoffAddress,
-            containerType,
-            specialRequirements,
-            transportProviderId,
-            containerSize,
-            price: providerRoutePrices[0].price,
-        });
-
-        return new Created({
-            message: 'Shipment request created successfully',
-            metadata: shipmentRequest,
-        }).send(res);
+        if (type === 'lcl') {
+            const orderData = await modelShipmentRequest.create({
+                userId: id,
+                type,
+                pickupAddress,
+                dropoffAddress,
+                weight,
+                length,
+                width,
+                gpOrder: (width * length * weight) / 1000,
+            });
+            return new Created({
+                message: 'Shipment request created successfully',
+                metadata: orderData,
+            }).send(res);
+        }
     }
 
     calculatePriceShipmentRequest = async (req, res) => {
@@ -286,6 +308,14 @@ class controllerShipmentRequests {
         return new OK({
             message: 'Lấy danh sách đơn hàng thành công',
             metadata: data,
+        }).send(res);
+    }
+
+    async getOrderStaff(req, res) {
+        const dataOrder = await modelShipmentRequest.find({ status: 'pending', type: 'lcl' });
+        new OK({
+            message: 'Lấy danh sách đơn hàng thành công',
+            metadata: dataOrder,
         }).send(res);
     }
 }

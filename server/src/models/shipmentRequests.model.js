@@ -24,11 +24,9 @@ const ShippingOrderSchema = new mongoose.Schema(
         },
         pickupAddress: {
             type: String, // địa chỉ lấy hàng
-            required: true,
         },
         dropoffAddress: {
             type: String, // địa chỉ giao hàng
-            required: true,
         },
         containerType: {
             type: String, // [hàng khô hàng, hàng lạnh, hàng dễ vỡ]
@@ -36,23 +34,35 @@ const ShippingOrderSchema = new mongoose.Schema(
         },
         containerSize: {
             type: String, // kích thước container
-            required: true,
         },
         transportProviderId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'TransportProvider',
-            required: true,
         },
         specialRequirements: {
             type: String, // hoặc Array nếu có nhiều yêu cầu
         },
         price: {
             type: Number,
-            required: true,
         },
         vehicleId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Vehicle',
+        },
+        weight: {
+            type: Number, // trọng lượng hàng hóa
+        },
+        length: {
+            type: Number, // độ dài hàng hoá
+        },
+        width: {
+            type: Number, // độ rộng hàng hoá
+        },
+        height: {
+            type: Number, // độ cao hàng hoá
+        },
+        gpOrder: {
+            type: Number,
         },
     },
     {

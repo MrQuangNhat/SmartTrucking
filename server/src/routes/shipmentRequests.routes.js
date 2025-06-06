@@ -22,4 +22,6 @@ router.get('/api/checkdata-momo', asyncHandler(controllerShipmentRequests.checkD
 router.get('/api/checkdata-vnpay', asyncHandler(controllerShipmentRequests.checkDataVNPay));
 router.get('/api/shipmentRequests', authUser, asyncHandler(controllerShipmentRequests.getShipmentRequests));
 
+router.get('/api/get-order-staff', controllerShipmentRequests.getOrderStaff);
+
 module.exports = router;
