@@ -8,7 +8,6 @@ const route = require('./routes/index.routes');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const bodyParser = require('body-parser');
-const path = require('path');
 
 connectDB();
 

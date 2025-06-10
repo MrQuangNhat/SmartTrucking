@@ -21,7 +21,21 @@ router.post(
 router.get('/api/checkdata-momo', asyncHandler(controllerShipmentRequests.checkDataMomo));
 router.get('/api/checkdata-vnpay', asyncHandler(controllerShipmentRequests.checkDataVNPay));
 router.get('/api/shipmentRequests', authUser, asyncHandler(controllerShipmentRequests.getShipmentRequests));
+router.get('/api/shipmentRequests/type', authUser, asyncHandler(controllerShipmentRequests.getOrderByType));
+router.post(
+    '/api/shipmentRequests/create-order-lcl-to-fcl',
+    authUser,
+    asyncHandler(controllerShipmentRequests.createOrderLclToFcl),
+);
 
 router.get('/api/get-order-staff', controllerShipmentRequests.getOrderStaff);
+
+router.post(
+    '/api/shipmentRequests/update-price-order-lcl',
+    authUser,
+    asyncHandler(controllerShipmentRequests.updatePriceOrderLcl),
+);
+
+router.get('/api/get-order-lcl-by-address', authUser, asyncHandler(controllerShipmentRequests.getOrderLclByAddress));
 
 module.exports = router;

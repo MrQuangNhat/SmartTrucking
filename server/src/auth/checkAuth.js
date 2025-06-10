@@ -12,6 +12,7 @@ const authUser = async (req, res, next) => {
     try {
         const user = req.cookies.token;
         if (!user) throw new BadUserRequestError('Vui lòng đăng nhập');
+
         const token = user;
         const decoded = await verifyToken(token);
         req.user = decoded;

@@ -15,6 +15,9 @@ function route(app) {
     app.post('/api/update-avatar', usersRoutes);
     app.post('/api/vehicles/create', vehiclesRoutes);
 
+    //// get vehicles
+    app.get('/api/get-vehicles', vehiclesRoutes);
+
     //// shipment requests
     app.post('/api/shipmentRequests/calculate-price', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/create', shipmentRequestsRoutes);
@@ -22,6 +25,10 @@ function route(app) {
     app.get('/api/checkdata-momo', shipmentRequestsRoutes);
     app.get('/api/checkdata-vnpay', shipmentRequestsRoutes);
     app.get('/api/shipmentRequests', shipmentRequestsRoutes);
+    app.get('/api/shipmentRequests/type', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/create-order-lcl-to-fcl', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/update-price-order-lcl', shipmentRequestsRoutes);
+    app.get('/api/get-order-lcl-by-address', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);

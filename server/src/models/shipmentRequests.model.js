@@ -5,7 +5,6 @@ const ShippingOrderSchema = new mongoose.Schema(
         userId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
-            required: true,
         },
         type: {
             type: String,
@@ -15,12 +14,13 @@ const ShippingOrderSchema = new mongoose.Schema(
         status: {
             type: String,
             enum: ['pending', 'inProgress', 'completed', 'cancelled'], // trạng thái đơn hàng
-            default: 'pending',
         },
         paymentsStatus: {
             type: String,
             enum: ['pending', 'paid'],
-            default: 'pending',
+        },
+        detailOrder: {
+            type: Array,
         },
         pickupAddress: {
             type: String, // địa chỉ lấy hàng
@@ -48,21 +48,6 @@ const ShippingOrderSchema = new mongoose.Schema(
         vehicleId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Vehicle',
-        },
-        weight: {
-            type: Number, // trọng lượng hàng hóa
-        },
-        length: {
-            type: Number, // độ dài hàng hoá
-        },
-        width: {
-            type: Number, // độ rộng hàng hoá
-        },
-        height: {
-            type: Number, // độ cao hàng hoá
-        },
-        gpOrder: {
-            type: Number,
         },
     },
     {

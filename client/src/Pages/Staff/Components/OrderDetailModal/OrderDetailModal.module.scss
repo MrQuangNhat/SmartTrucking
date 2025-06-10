@@ -1,0 +1,43 @@
+.status-tag {
+    font-size: 12px;
+
+    &-pending {
+        color: #d48806;
+        background: #fffbe6;
+        border-color: #ffe58f;
+    }
+
+    &-in_progress {
+        color: #096dd9;
+        background: #e6f7ff;
+        border-color: #91d5ff;
+    }
+
+    &-completed {
+        color: #389e0d;
+        background: #f6ffed;
+        border-color: #b7eb8f;
+    }
+}
+
+.good-type-tag {
+    font-size: 12px;
+
+    &-dry {
+        color: #531dab;
+        background: #f9f0ff;
+        border-color: #d3adf7;
+    }
+
+    &-refrigerated {
+        color: #08979c;
+        background: #e6fffb;
+        border-color: #87e8de;
+    }
+
+    &-hazardous {
+        color: #cf1322;
+        background: #fff1f0;
+        border-color: #ffa39e;
+    }
+}

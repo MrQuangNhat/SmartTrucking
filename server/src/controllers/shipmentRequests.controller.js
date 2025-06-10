@@ -3,6 +3,7 @@ const modelProviderRoutePrices = require('../models/providerRoutePrices.models')
 const modelAdminRoutePrices = require('../models/adminRoutePrices.model');
 const modelVehicle = require('../models/vehicles.model');
 const modelTransportProvider = require('../models/transportProviders.model');
+const modelShipmentOrderLcl = require('../models/shipmentOrderLcl.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
@@ -13,18 +14,24 @@ const haversine = require('haversine-distance');
 const { VNPay, ignoreLogger, ProductCode, VnpLocale, dateFormat } = require('vnpay');
 
 async function getCoordinates(address) {
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`;
+    try {
+        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`;
 
-    const response = await axios.get(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-    });
+        const response = await axios.get(url, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            timeout: 5000, // Add timeout
+        });
 
-    if (response.data.length === 0) {
-        throw new Error('Không tìm thấy địa chỉ: ' + address);
+        if (response.data.length === 0) {
+            throw new BadRequestError('Không tìm thấy địa chỉ: ' + address);
+        }
+
+        const { lat, lon } = response.data[0];
+        return { lat: parseFloat(lat), lon: parseFloat(lon) };
+    } catch (error) {
+        console.error('Error getting coordinates:', error);
+        throw new BadRequestError('Không thể lấy tọa độ cho địa chỉ: ' + address);
     }
-
-    const { lat, lon } = response.data[0];
-    return { lat: parseFloat(lat), lon: parseFloat(lon) };
 }
 
 async function getDistanceBetweenAddresses(addr1, addr2) {
@@ -36,8 +43,9 @@ async function getDistanceBetweenAddresses(addr1, addr2) {
 
         const distKm = dist / 1000;
         return distKm;
-    } catch (err) {
-        console.error(err.message);
+    } catch (error) {
+        console.error('Error calculating distance:', error);
+        throw error;
     }
 }
 
@@ -54,6 +62,7 @@ class controllerShipmentRequests {
             containerSize,
             weight,
             length,
+            goodType,
             width,
         } = req.body;
 
@@ -94,11 +103,10 @@ class controllerShipmentRequests {
                 });
 
                 return new Created({
-                    message: 'Shipment request created successfully',
+                    message: 'Tạo đơn hàng thành công',
                     metadata: shipmentRequest,
                 }).send(res);
             }
-
             const shipmentRequest = await modelShipmentRequest.create({
                 userId: id,
                 type,
@@ -112,13 +120,13 @@ class controllerShipmentRequests {
             });
 
             return new Created({
-                message: 'Shipment request created successfully',
+                message: 'Tạo đơn hàng thành công',
                 metadata: shipmentRequest,
             }).send(res);
         }
 
         if (type === 'lcl') {
-            const orderData = await modelShipmentRequest.create({
+            const orderData = await modelShipmentOrderLcl.create({
                 userId: id,
                 type,
                 pickupAddress,
@@ -126,52 +134,80 @@ class controllerShipmentRequests {
                 weight,
                 length,
                 width,
-                gpOrder: (width * length * weight) / 1000,
+                goodType,
+                gpOrder: (width * length * weight) / 10000,
             });
             return new Created({
-                message: 'Shipment request created successfully',
+                message: 'Tạo đơn hàng thành công',
                 metadata: orderData,
             }).send(res);
         }
     }
 
     calculatePriceShipmentRequest = async (req, res) => {
-        const { fromLocation, toLocation, containerType, containerSize, providerId } = req.body;
+        try {
+            const { fromLocation, toLocation, containerType, containerSize, providerId } = req.body;
 
-        const providerRoutePrices = await modelProviderRoutePrices.find({
-            fromLocation,
-            toLocation,
-            containerType,
-            containerSize: { $gte: containerSize },
-            providerId,
-        });
+            // Validate input
+            if (!fromLocation || !toLocation || !containerType || !containerSize) {
+                throw new BadRequestError('Thiếu thông tin cần thiết để tính giá');
+            }
 
-        if (providerRoutePrices.length === 0) {
-            const distance = await getDistanceBetweenAddresses(fromLocation, toLocation);
-            const adminRoutePrices = await modelAdminRoutePrices.find({
+            const providerRoutePrices = await modelProviderRoutePrices.find({
+                fromLocation,
+                toLocation,
                 containerType,
                 containerSize: { $gte: containerSize },
+                providerId,
             });
 
-            const data = await Promise.all(
-                adminRoutePrices.map(async (adminRoutePrice) => {
-                    return {
+            if (providerRoutePrices.length === 0) {
+                try {
+                    const distance = await getDistanceBetweenAddresses(fromLocation, toLocation);
+
+                    if (!distance) {
+                        throw new BadRequestError('Không thể tính khoảng cách giữa hai địa điểm');
+                    }
+
+                    const adminRoutePrices = await modelAdminRoutePrices.find({
+                        containerType,
+                        containerSize: { $gte: containerSize },
+                    });
+
+                    if (adminRoutePrices.length === 0) {
+                        throw new BadRequestError('Không tìm thấy bảng giá phù hợp');
+                    }
+
+                    const data = adminRoutePrices.map((adminRoutePrice) => ({
                         ...adminRoutePrice._doc,
                         price: (adminRoutePrice.baseFee + adminRoutePrice.ratePerKm * distance).toFixed(0),
-                    };
-                }),
-            );
+                        distance: distance.toFixed(2),
+                    }));
+
+                    return new OK({
+                        message: 'Tính giá vận chuyển thành công',
+                        metadata: data,
+                    }).send(res);
+                } catch (error) {
+                    if (error instanceof BadRequestError) {
+                        throw error;
+                    }
+                    console.error('Error calculating distance price:', error);
+                    throw new BadRequestError('Lỗi khi tính toán giá vận chuyển');
+                }
+            }
 
             return new OK({
                 message: 'Tính giá vận chuyển thành công',
-                metadata: data,
+                metadata: providerRoutePrices,
             }).send(res);
+        } catch (error) {
+            console.error('Error in calculatePriceShipmentRequest:', error);
+            if (error instanceof BadRequestError) {
+                throw error;
+            }
+            throw new BadRequestError('Có lỗi xảy ra khi tính giá vận chuyển');
         }
-
-        new OK({
-            message: 'Tính giá vận chuyển thành công',
-            metadata: providerRoutePrices,
-        }).send(res);
     };
 
     paymentsShipmentRequest = async (req, res) => {
@@ -312,10 +348,76 @@ class controllerShipmentRequests {
     }
 
     async getOrderStaff(req, res) {
-        const dataOrder = await modelShipmentRequest.find({ status: 'pending', type: 'lcl' });
+        const dataOrder = await modelShipmentOrderLcl.find({});
         new OK({
             message: 'Lấy danh sách đơn hàng thành công',
             metadata: dataOrder,
+        }).send(res);
+    }
+
+    async getOrderByType(req, res) {
+        const { containerType, pickupAddress, dropoffAddress } = req.query;
+        const dataOrder = await modelShipmentOrderLcl.find({
+            type: 'lcl',
+            containerType,
+            pickupAddress,
+            dropoffAddress,
+        });
+        new OK({
+            message: 'Lấy danh sách đơn hàng thành công',
+            metadata: dataOrder,
+        }).send(res);
+    }
+
+    async createOrderLclToFcl(req, res) {
+        const {
+            detailOrder,
+            pickupAddress,
+            dropoffAddress,
+            containerType,
+            transportProviderId,
+            vehicleId,
+            containerSize,
+        } = req.body;
+
+        const createOrderFcl = await modelShipmentRequest.create({
+            type: 'fcl',
+            pickupAddress,
+            dropoffAddress,
+            containerType,
+            transportProviderId,
+            vehicleId,
+            detailOrder,
+            containerSize,
+        });
+
+        await detailOrder.map(async (item) => {
+            const order = await modelShipmentOrderLcl.findOne({ _id: item.orderId });
+            order.status = 'inProgress';
+            await order.save();
+        });
+        new Created({
+            message: 'Tạo đơn hàng thành công',
+            metadata: createOrderFcl,
+        }).send(res);
+    }
+
+    async updatePriceOrderLcl(req, res) {
+        const { idOrder, price } = req.body;
+        const order = await modelShipmentOrderLcl.findOne({ _id: idOrder });
+        order.price = price;
+        await order.save();
+        new OK({
+            message: 'Cập nhật giá thành công',
+        }).send(res);
+    }
+
+    async getOrderLclByAddress(req, res) {
+        const { pickupAddress, dropoffAddress } = req.query;
+        const order = await modelShipmentOrderLcl.find({ pickupAddress, dropoffAddress });
+        new OK({
+            message: 'Lấy danh sách đơn hàng thành công',
+            metadata: order,
         }).send(res);
     }
 }

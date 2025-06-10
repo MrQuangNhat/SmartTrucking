@@ -44,6 +44,15 @@ class controllerVehicles {
             metadata: vehicle,
         }).send(res);
     }
+
+    async getVehicles(req, res) {
+        const { providerId } = req.query;
+        const data = await modelVehicle.find({ providerId, status: 'available' });
+        return new OK({
+            message: 'Get vehicles successfully',
+            metadata: data,
+        }).send(res);
+    }
 }
 
 module.exports = new controllerVehicles();

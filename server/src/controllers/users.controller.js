@@ -9,6 +9,8 @@ const bcrypt = require('bcrypt');
 
 const CryptoJS = require('crypto-js');
 
+require('dotenv').config();
+
 class controllerUsers {
     async register(req, res) {
         const { fullName, email, password, phone } = req.body;

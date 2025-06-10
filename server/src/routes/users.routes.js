@@ -7,7 +7,7 @@ const controllerUsers = require('../controllers/users.controller');
 
 router.post('/api/register', asyncHandler(controllerUsers.register));
 router.post('/api/login', asyncHandler(controllerUsers.login));
-router.post('/api/auth', asyncHandler(controllerUsers.authUser));
+router.post('/api/auth', authUser, asyncHandler(controllerUsers.authUser));
 router.get('/api/refresh-token', asyncHandler(controllerUsers.refreshToken));
 router.get('/api/logout', authUser, asyncHandler(controllerUsers.logout));
 router.post('/api/update-user', asyncHandler(controllerUsers.updateUser));
