@@ -6,6 +6,6 @@ const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/che
 const controllerVehicles = require('../controllers/vehicles.controller');
 
 router.post('/api/vehicles/create', controllerVehicles.createVehicle);
-router.get('/api/get-vehicles', controllerVehicles.getVehicles);
+router.get('/api/get-vehicles', authUser, controllerVehicles.getVehicles);
 
 module.exports = router;

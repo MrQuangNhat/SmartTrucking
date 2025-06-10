@@ -29,12 +29,14 @@ function route(app) {
     app.post('/api/shipmentRequests/create-order-lcl-to-fcl', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/update-price-order-lcl', shipmentRequestsRoutes);
     app.get('/api/get-order-lcl-by-address', shipmentRequestsRoutes);
+    app.get('/api/get-all-order-fcl', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);
     app.get('/api/get-transport-providers', transportProvidersRoutes);
-    app.post('/api/add-vehicle-to-shipment-request', transportProvidersRoutes);
+    app.post('/api/add-vehicle', transportProvidersRoutes);
     app.get('/api/filter-vehicle-in-shipment-request', transportProvidersRoutes);
+    app.get('/api/filter-vehicles', transportProvidersRoutes);
 
     //// staff route
     app.get('/api/get-order-staff', shipmentRequestsRoutes);

@@ -46,8 +46,9 @@ class controllerVehicles {
     }
 
     async getVehicles(req, res) {
-        const { providerId } = req.query;
-        const data = await modelVehicle.find({ providerId, status: 'available' });
+        const { id } = req.user;
+
+        const data = await modelVehicle.find({ providerId: id });
         return new OK({
             message: 'Get vehicles successfully',
             metadata: data,

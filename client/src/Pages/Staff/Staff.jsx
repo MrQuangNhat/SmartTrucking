@@ -10,12 +10,11 @@ import OrderTable from './Components/OrderTable/OrderTable';
 import OrderDetailModal from './Components/OrderDetailModal/OrderDetailModal';
 import CreateOrderModal from './Components/CreateOrderModal/CreateOrderModal';
 import FCLOrderManagement from './Components/FCLOrderManagement/FCLOrderManagement';
+import VehicleManagement from './Components/VehicleManagement';
 
 import { requestGetOrderStaff } from '../../config/request';
 
 const { Search } = Input;
-const { TextArea } = Input;
-const { Option } = Select;
 const { TabPane } = Tabs;
 const cx = classNames.bind(styles);
 
@@ -80,29 +79,11 @@ function Staff() {
     // Determine which modal to show based on the active tab and selected order type
     const renderOrderDetailModal = () => {
         if (!selectedOrder) return null;
-
-        // if (activeTab === 'fcl' || selectedOrder.type === 'fcl') {
-        //     return (
-        //         <FCLOrderDetailModal
-        //             visible={isModalVisible}
-        //             order={selectedOrder}
-        //             onClose={() => setIsModalVisible(false)}
-        //         />
-        //     );
-        // } else {
-        //     return (
-        //         <OrderDetailModal
-        //             visible={isModalVisible}
-        //             order={selectedOrder}
-        //             onClose={() => setIsModalVisible(false)}
-        //         />
-        //     );
-        // }
     };
 
     return (
         <div className={cx('layout')}>
-            <Sidebar />
+            <Sidebar activeKey={activeTab} onSelect={handleTabChange} />
 
             <div className={cx('main-content')}>
                 <div className={cx('wrapper')}>
@@ -110,6 +91,7 @@ function Staff() {
                         <Tabs activeKey={activeTab} onChange={handleTabChange}>
                             <TabPane tab="Quản lý đơn hàng LCL" key="lcl" />
                             <TabPane tab="Quản lý đơn hàng FCL" key="fcl" />
+                            <TabPane tab="Quản lý xe vận chuyển" key="vehicles" />
                         </Tabs>
                     </div>
 
@@ -126,19 +108,6 @@ function Staff() {
                                             onSearch={handleSearch}
                                             style={{ width: 300 }}
                                         />
-                                        <Select
-                                            defaultValue="all"
-                                            style={{ width: 200 }}
-                                            size="middle"
-                                            onChange={handleStatusChange}
-                                            options={[
-                                                { value: 'all', label: 'Tất cả trạng thái' },
-                                                { value: 'pending', label: 'Chờ xử lý' },
-                                                { value: 'inProgress', label: 'Đang xử lý' },
-                                                { value: 'completed', label: 'Hoàn thành' },
-                                                { value: 'cancelled', label: 'Đã hủy' },
-                                            ]}
-                                        />
                                     </div>
                                     <div className={cx('button-section')}>
                                         <Button
@@ -153,8 +122,10 @@ function Staff() {
                                 </div>
                                 <OrderTable data={filteredLCLData} onViewDetails={showOrderDetails} />
                             </>
-                        ) : (
+                        ) : activeTab === 'fcl' ? (
                             <FCLOrderManagement onViewDetails={showOrderDetails} />
+                        ) : (
+                            <VehicleManagement />
                         )}
                     </div>
                 </div>

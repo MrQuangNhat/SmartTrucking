@@ -2,22 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Table, Tag, Button, Space, Tooltip } from 'antd';
 import { EyeOutlined, TruckOutlined } from '@ant-design/icons';
 import classNames from 'classnames/bind';
-// import styles from './FCLOrderTable.module.scss';
-import { requestGetOrderStaff } from '../../../../config/request';
+import styles from './FCLOrderTable.module.scss';
+import { requestGetAllOrderFCL, requestGetOrderStaff } from '../../../../config/request';
 
-const statusLabels = {
-    pending: 'Chờ xử lý',
-    inProgress: 'Đang xử lý',
-    completed: 'Hoàn thành',
-    cancelled: 'Đã hủy',
-};
-
-const statusColors = {
-    pending: 'status-tag-pending',
-    inProgress: 'status-tag-inProgress',
-    completed: 'status-tag-completed',
-    cancelled: 'status-tag-cancelled',
-};
+const cx = classNames.bind(styles);
 
 const containerTypeLabels = {
     dry: 'Hàng khô',
@@ -31,42 +19,29 @@ const containerTypeColors = {
     hazardous: 'container-type-tag-hazardous',
 };
 
-function FCLOrderTable({ data, onViewDetails }) {
-    // Use the data prop if provided, otherwise use internal state
+function FCLOrderTable({ onViewDetails, onAssignVehicle }) {
     const [orders, setOrders] = useState([]);
 
     useEffect(() => {
-        if (data) {
-            setOrders(data);
-        } else {
-            // Fetch data if not provided via props
-            const fetchData = async () => {
-                try {
-                    const res = await requestGetOrderStaff();
-                    // Filter only FCL orders if API doesn't do it already
-                    const fclOrders = res.metadata.filter((order) => order.type === 'fcl');
-                    setOrders(fclOrders);
-                } catch (error) {
-                    console.error('Error fetching FCL orders:', error);
-                }
-            };
-            fetchData();
-        }
-    }, [data]);
+        const fetchData = async () => {
+            try {
+                const res = await requestGetAllOrderFCL();
+                setOrders(res.metadata);
+            } catch (error) {
+                console.error('Error fetching FCL orders:', error);
+            }
+        };
+        fetchData();
+    }, []);
 
     const columns = [
         {
             title: 'Mã đơn hàng',
             dataIndex: '_id',
             key: '_id',
-            width: 100,
+            width: 130,
         },
-        {
-            title: 'Trạng thái',
-            dataIndex: 'status',
-            key: 'status',
-            render: (status) => <Tag className={cx(statusColors[status])}>{statusLabels[status]}</Tag>,
-        },
+
         {
             title: 'Loại container',
             dataIndex: 'containerType',
@@ -104,24 +79,17 @@ function FCLOrderTable({ data, onViewDetails }) {
             width: 180,
             render: (_, record) => (
                 <Space size="small" className={cx('action-buttons')}>
-                    <Tooltip title="Xem chi tiết">
-                        <Button
-                            type="primary"
-                            size="small"
-                            icon={<EyeOutlined />}
-                            onClick={() => onViewDetails(record)}
-                            className={cx('view-button')}
-                        />
-                    </Tooltip>
-                    <Tooltip title="Chọn xe vận chuyển">
-                        <Button
-                            type="primary"
-                            size="small"
-                            icon={<TruckOutlined />}
-                            onClick={() => onViewDetails(record)}
-                            className={cx('price-button')}
-                        />
-                    </Tooltip>
+                    {!record.vehicleId && (
+                        <Tooltip title="Chọn xe vận chuyển">
+                            <Button
+                                type="primary"
+                                size="small"
+                                icon={<TruckOutlined />}
+                                onClick={() => onAssignVehicle(record._id)}
+                                className={cx('price-button')}
+                            />
+                        </Tooltip>
+                    )}
                 </Space>
             ),
         },

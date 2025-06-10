@@ -1,6 +1,6 @@
 import React from 'react';
 import { Menu } from 'antd';
-import { CarOutlined } from '@ant-design/icons';
+import { CarOutlined, TruckOutlined } from '@ant-design/icons';
 import classNames from 'classnames/bind';
 import styles from './Sidebar.module.scss';
 
@@ -8,13 +8,23 @@ const cx = classNames.bind(styles);
 
 const menuItems = [
     {
-        key: 'shipments',
+        key: 'lcl',
         icon: <CarOutlined />,
-        label: 'Quản lý vận chuyển',
+        label: 'Quản lý đơn hàng LCL',
+    },
+    {
+        key: 'fcl',
+        icon: <CarOutlined />,
+        label: 'Quản lý đơn hàng FCL',
+    },
+    {
+        key: 'vehicles',
+        icon: <TruckOutlined />,
+        label: 'Quản lý xe vận chuyển',
     },
 ];
 
-function Sidebar() {
+function Sidebar({ activeKey = 'lcl', onSelect }) {
     return (
         <div className={cx('sidebar')}>
             <div className={cx('logo')}>
@@ -23,10 +33,11 @@ function Sidebar() {
             <Menu
                 theme="dark"
                 mode="inline"
-                defaultSelectedKeys={['shipments']}
-                defaultOpenKeys={['shipments']}
+                selectedKeys={[activeKey]}
+                defaultOpenKeys={['lcl']}
                 items={menuItems}
                 className={cx('menu-item')}
+                onSelect={({ key }) => onSelect?.(key)}
             />
         </div>
     );

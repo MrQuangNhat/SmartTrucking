@@ -87,6 +87,26 @@ export const requestCreateOrderLclToFcl = async (data) => {
     return res.data;
 };
 
+export const requestGetAllOrderFCL = async () => {
+    const res = await request.get('/api/get-all-order-fcl');
+    return res.data;
+};
+
+export const requestFilterVehicles = async (data) => {
+    const res = await request.get('/api/filter-vehicles', { params: data });
+    return res.data;
+};
+
+export const requestAddVehicleToShipmentRequest = async (data) => {
+    const res = await request.post('/api/add-vehicle', data);
+    return res.data;
+};
+
+export const requestGetAllVehicles = async () => {
+    const res = await request.get('/api/get-vehicles');
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

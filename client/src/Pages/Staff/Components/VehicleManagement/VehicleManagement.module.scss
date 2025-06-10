@@ -1,0 +1,19 @@
+.vehicle-management {
+    padding: 24px;
+    background-color: #fff;
+    min-height: 100%;
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .vehicle-table {
+        margin-top: 16px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+}

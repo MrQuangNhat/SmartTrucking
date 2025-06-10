@@ -92,15 +92,6 @@ function OrderTable({ onViewDetails }) {
             width: 180,
             render: (_, record) => (
                 <Space size="small" className={cx('action-buttons')}>
-                    <Tooltip title="Xem chi tiết">
-                        <Button
-                            type="primary"
-                            size="small"
-                            icon={<EyeOutlined />}
-                            onClick={() => onViewDetails(record)}
-                            className={cx('view-button')}
-                        />
-                    </Tooltip>
                     <Tooltip title="Nhập giá vận chuyển">
                         <Button
                             type="primary"

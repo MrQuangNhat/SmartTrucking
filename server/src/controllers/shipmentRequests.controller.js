@@ -348,7 +348,7 @@ class controllerShipmentRequests {
     }
 
     async getOrderStaff(req, res) {
-        const dataOrder = await modelShipmentOrderLcl.find({});
+        const dataOrder = await modelShipmentOrderLcl.find({ status: 'pending' });
         new OK({
             message: 'Lấy danh sách đơn hàng thành công',
             metadata: dataOrder,
@@ -392,9 +392,9 @@ class controllerShipmentRequests {
         });
 
         await detailOrder.map(async (item) => {
-            const order = await modelShipmentOrderLcl.findOne({ _id: item.orderId });
-            order.status = 'inProgress';
-            await order.save();
+            console.log(item);
+
+            await modelShipmentOrderLcl.findOneAndUpdate({ _id: item.idOrder }, { status: 'inProgress' });
         });
         new Created({
             message: 'Tạo đơn hàng thành công',
@@ -415,6 +415,14 @@ class controllerShipmentRequests {
     async getOrderLclByAddress(req, res) {
         const { pickupAddress, dropoffAddress } = req.query;
         const order = await modelShipmentOrderLcl.find({ pickupAddress, dropoffAddress });
+        new OK({
+            message: 'Lấy danh sách đơn hàng thành công',
+            metadata: order,
+        }).send(res);
+    }
+
+    async getAllOrderFCL(req, res) {
+        const order = await modelShipmentRequest.find({ type: 'fcl' });
         new OK({
             message: 'Lấy danh sách đơn hàng thành công',
             metadata: order,
