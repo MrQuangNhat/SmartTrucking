@@ -392,10 +392,11 @@ class controllerShipmentRequests {
         });
 
         await detailOrder.map(async (item) => {
-            console.log(item);
-
             await modelShipmentOrderLcl.findOneAndUpdate({ _id: item.idOrder }, { status: 'inProgress' });
         });
+
+        await modelVehicle.findOneAndUpdate({ _id: vehicleId }, { status: 'busy' });
+
         new Created({
             message: 'Tạo đơn hàng thành công',
             metadata: createOrderFcl,
@@ -425,6 +426,16 @@ class controllerShipmentRequests {
         const order = await modelShipmentRequest.find({ type: 'fcl' });
         new OK({
             message: 'Lấy danh sách đơn hàng thành công',
+            metadata: order,
+        }).send(res);
+    }
+
+    async updateStatusOrderFcl(req, res) {
+        const { id, status } = req.body;
+
+        const order = await modelShipmentRequest.findOneAndUpdate({ _id: id }, { status });
+        new OK({
+            message: 'Cập nhật trạng thái đơn hàng thành công',
             metadata: order,
         }).send(res);
     }

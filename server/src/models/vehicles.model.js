@@ -44,9 +44,7 @@ const vehicleSchema = new mongoose.Schema(
             default: false,
         },
         providerId: {
-            type: mongoose.Schema.Types.ObjectId, // id của provider
-            ref: 'TransportProvider',
-            required: true,
+            type: String,
         },
         status: {
             type: String, // trạng thái xe có sẵn hay không

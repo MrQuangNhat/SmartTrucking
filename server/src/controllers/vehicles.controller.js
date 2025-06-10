@@ -5,6 +5,7 @@ const { BadRequestError } = require('../core/error.response');
 
 class controllerVehicles {
     async createVehicle(req, res) {
+        const { id } = req.user;
         const {
             plateNumber,
             driverName,
@@ -15,7 +16,6 @@ class controllerVehicles {
             vehicleType,
             maxLoadKg,
             canLiftContainer,
-            providerId,
             currentLocation,
             notes,
             containerType,
@@ -32,7 +32,7 @@ class controllerVehicles {
             vehicleType,
             maxLoadKg,
             canLiftContainer,
-            providerId,
+            providerId: id,
             currentLocation,
             notes,
             containerType,
@@ -48,10 +48,29 @@ class controllerVehicles {
     async getVehicles(req, res) {
         const { id } = req.user;
 
-        const data = await modelVehicle.find({ providerId: id });
+        const data = await modelVehicle.find({ providerId: id, status: 'available' });
         return new OK({
             message: 'Get vehicles successfully',
             metadata: data,
+        }).send(res);
+    }
+
+    async updateVehicle(req, res) {
+        const { ...data } = req.body;
+        const vehicle = await modelVehicle.findByIdAndUpdate(data.id, data);
+        console.log(vehicle);
+        return new OK({
+            message: 'Update vehicle successfully',
+            metadata: vehicle,
+        }).send(res);
+    }
+
+    async deleteVehicle(req, res) {
+        const { id } = req.body;
+        const vehicle = await modelVehicle.findByIdAndDelete(id);
+        return new OK({
+            message: 'Delete vehicle successfully',
+            metadata: vehicle,
         }).send(res);
     }
 }

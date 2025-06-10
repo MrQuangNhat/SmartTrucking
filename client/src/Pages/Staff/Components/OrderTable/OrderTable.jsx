@@ -32,13 +32,19 @@ const goodTypeColors = {
     hazardous: 'good-type-tag-hazardous',
 };
 
-function OrderTable({ onViewDetails }) {
+function OrderTable({}) {
     const [data, setData] = useState([]);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [isPriceModalVisible, setIsPriceModalVisible] = useState(false);
 
-    const showPriceModal = (record) => {
+    const fetchData = async () => {
+        const res = await requestGetOrderStaff();
+        setData(res.metadata);
+    };
+
+    const showPriceModal = async (record) => {
         setSelectedOrder(record);
+        await fetchData();
         setIsPriceModalVisible(true);
     };
 
@@ -92,25 +98,23 @@ function OrderTable({ onViewDetails }) {
             width: 180,
             render: (_, record) => (
                 <Space size="small" className={cx('action-buttons')}>
-                    <Tooltip title="Nhập giá vận chuyển">
-                        <Button
-                            type="primary"
-                            size="small"
-                            icon={<DollarOutlined />}
-                            onClick={() => showPriceModal(record)}
-                            className={cx('price-button')}
-                        />
-                    </Tooltip>
+                    {!record?.price && (
+                        <Tooltip title="Nhập giá vận chuyển">
+                            <Button
+                                type="primary"
+                                size="small"
+                                icon={<DollarOutlined />}
+                                onClick={() => showPriceModal(record)}
+                                className={cx('price-button')}
+                            />
+                        </Tooltip>
+                    )}
                 </Space>
             ),
         },
     ];
 
     useEffect(() => {
-        const fetchData = async () => {
-            const res = await requestGetOrderStaff();
-            setData(res.metadata);
-        };
         fetchData();
     }, []);
 

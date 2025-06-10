@@ -1,0 +1,28 @@
+.price-management {
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+
+        h2 {
+            margin-bottom: 0;
+        }
+    }
+
+    .ant-table-wrapper {
+        .ant-table-cell {
+            &:nth-child(3),
+            &:nth-child(4) {
+                text-align: right;
+            }
+        }
+    }
+
+    .filter-section {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+}

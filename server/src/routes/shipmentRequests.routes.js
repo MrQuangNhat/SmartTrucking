@@ -38,5 +38,10 @@ router.post(
 
 router.get('/api/get-order-lcl-by-address', authUser, asyncHandler(controllerShipmentRequests.getOrderLclByAddress));
 router.get('/api/get-all-order-fcl', authUser, asyncHandler(controllerShipmentRequests.getAllOrderFCL));
+router.post(
+    '/api/shipmentRequests/update-status-order-fcl',
+    authUser,
+    asyncHandler(controllerShipmentRequests.updateStatusOrderFcl),
+);
 
 module.exports = router;

@@ -27,9 +27,9 @@ function RegisterUser() {
 
     return (
         <div className={cx('wrapper')}>
-            <header>
+            {/* <header>
                 <Header />
-            </header>
+            </header> */}
             <div className={cx('inner')}>
                 <Form name="register-form" className={cx('register-form')} onFinish={onFinish}>
                     <h2>Đăng ký tài khoản</h2>
@@ -110,9 +110,9 @@ function RegisterUser() {
                     </div>
                 </Form>
             </div>
-            <footer>
+            {/* <footer>
                 <Footer />
-            </footer>
+            </footer> */}
         </div>
     );
 }

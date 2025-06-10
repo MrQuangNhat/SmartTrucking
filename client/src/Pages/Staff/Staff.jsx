@@ -87,28 +87,11 @@ function Staff() {
 
             <div className={cx('main-content')}>
                 <div className={cx('wrapper')}>
-                    <div className={cx('page-header')}>
-                        <Tabs activeKey={activeTab} onChange={handleTabChange}>
-                            <TabPane tab="Quản lý đơn hàng LCL" key="lcl" />
-                            <TabPane tab="Quản lý đơn hàng FCL" key="fcl" />
-                            <TabPane tab="Quản lý xe vận chuyển" key="vehicles" />
-                        </Tabs>
-                    </div>
-
                     <div className={cx('content-section')}>
                         {activeTab === 'lcl' ? (
                             <>
                                 <div className={cx('table-header')}>
-                                    <div className={cx('search-section')}>
-                                        <Search
-                                            placeholder="Tìm kiếm theo địa chỉ"
-                                            allowClear
-                                            enterButton={<SearchOutlined />}
-                                            size="middle"
-                                            onSearch={handleSearch}
-                                            style={{ width: 300 }}
-                                        />
-                                    </div>
+                                    <div className={cx('search-section')}></div>
                                     <div className={cx('button-section')}>
                                         <Button
                                             type="primary"

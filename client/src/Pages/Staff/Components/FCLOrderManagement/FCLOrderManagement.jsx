@@ -93,18 +93,7 @@ function FCLOrderManagement({ onViewDetails }) {
 
     return (
         <div className={cx('fcl-management')}>
-            <div className={cx('table-header')}>
-                <div className={cx('search-section')}>
-                    <Search
-                        placeholder="Tìm kiếm theo địa chỉ"
-                        allowClear
-                        enterButton={<SearchOutlined />}
-                        size="middle"
-                        onSearch={handleSearch}
-                        style={{ width: 300 }}
-                    />
-                </div>
-            </div>
+            <div className={cx('table-header')}></div>
 
             <FCLOrderTable data={filteredFCLData} onViewDetails={onViewDetails} onAssignVehicle={showVehicleModal} />
 

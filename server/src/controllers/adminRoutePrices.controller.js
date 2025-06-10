@@ -20,6 +20,40 @@ class AdminRoutePricesController {
             metadata: adminRoutePrices,
         }).send(res);
     }
+
+    async getAdminRoutePrices(req, res) {
+        const adminRoutePrices = await modelAdminRoutePrices.find();
+
+        return new OK({
+            message: 'Admin route prices fetched successfully',
+            metadata: adminRoutePrices,
+        }).send(res);
+    }
+
+    async updateAdminRoutePrices(req, res) {
+        const { id, containerType, containerSize, baseFee, ratePerKm, note } = req.body;
+
+        const adminRoutePrices = await modelAdminRoutePrices.findOneAndUpdate(
+            { _id: id },
+            { containerType, containerSize, baseFee, ratePerKm, note },
+            { new: true },
+        );
+
+        return new OK({
+            message: 'Admin route prices updated successfully',
+            metadata: adminRoutePrices,
+        }).send(res);
+    }
+
+    async deleteAdminRoutePrices(req, res) {
+        const { id } = req.body;
+
+        await modelAdminRoutePrices.findOneAndDelete({ _id: id });
+
+        return new OK({
+            message: 'Admin route prices deleted successfully',
+        }).send(res);
+    }
 }
 
 module.exports = new AdminRoutePricesController();

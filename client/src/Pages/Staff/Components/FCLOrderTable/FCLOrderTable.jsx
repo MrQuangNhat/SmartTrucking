@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Tag, Button, Space, Tooltip } from 'antd';
+import { Table, Tag, Button, Space, Tooltip, Select, message } from 'antd';
 import { EyeOutlined, TruckOutlined } from '@ant-design/icons';
 import classNames from 'classnames/bind';
 import styles from './FCLOrderTable.module.scss';
-import { requestGetAllOrderFCL, requestGetOrderStaff } from '../../../../config/request';
+import { requestGetAllOrderFCL, requestGetOrderStaff, requestUpdateStatusOrderFcl } from '../../../../config/request';
 
 const cx = classNames.bind(styles);
 
@@ -19,20 +19,39 @@ const containerTypeColors = {
     hazardous: 'container-type-tag-hazardous',
 };
 
+const orderStatusOptions = [
+    { value: 'pending', label: 'Đang chờ' },
+    { value: 'inProgress', label: 'Đang xử lý' },
+    { value: 'completed', label: 'Hoàn thành' },
+    { value: 'cancelled', label: 'Đã hủy' },
+];
+
 function FCLOrderTable({ onViewDetails, onAssignVehicle }) {
     const [orders, setOrders] = useState([]);
 
+    const fetchData = async () => {
+        try {
+            const res = await requestGetAllOrderFCL();
+            setOrders(res.metadata);
+        } catch (error) {
+            console.error('Error fetching FCL orders:', error);
+        }
+    };
+
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const res = await requestGetAllOrderFCL();
-                setOrders(res.metadata);
-            } catch (error) {
-                console.error('Error fetching FCL orders:', error);
-            }
-        };
         fetchData();
     }, []);
+
+    const handleUpdateStatus = async (id, status) => {
+        try {
+            await requestUpdateStatusOrderFcl({ id, status });
+            await fetchData();
+            message.success('Cập nhật trạng thái đơn hàng thành công');
+        } catch (error) {
+            console.error('Error updating status:', error);
+            message.error('Cập nhật trạng thái đơn hàng thất bại');
+        }
+    };
 
     const columns = [
         {
@@ -73,6 +92,7 @@ function FCLOrderTable({ onViewDetails, onAssignVehicle }) {
             render: (date) => new Date(date).toLocaleDateString('vi-VN'),
             sorter: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
         },
+
         {
             title: 'Thao tác',
             key: 'actions',
@@ -90,6 +110,12 @@ function FCLOrderTable({ onViewDetails, onAssignVehicle }) {
                             />
                         </Tooltip>
                     )}
+                    <Select
+                        defaultValue={record.status || 'pending'}
+                        style={{ width: 120 }}
+                        options={orderStatusOptions}
+                        onChange={(value) => handleUpdateStatus(record._id, value)}
+                    />
                 </Space>
             ),
         },

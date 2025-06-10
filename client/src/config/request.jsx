@@ -107,6 +107,76 @@ export const requestGetAllVehicles = async () => {
     return res.data;
 };
 
+export const requestUpdateVehicle = async (data) => {
+    const res = await request.post('/api/vehicles/update', data);
+    return res.data;
+};
+
+export const requestAddVehicle = async (data) => {
+    const res = await request.post('/api/vehicles/create', data);
+    return res.data;
+};
+
+export const requestDeleteVehicle = async (data) => {
+    const res = await request.post('/api/vehicles/delete', data);
+    return res.data;
+};
+
+export const requestUpdateStatusOrderFcl = async (data) => {
+    const res = await request.post('/api/shipmentRequests/update-status-order-fcl', data);
+    return res.data;
+};
+
+export const requestGetAllTransportProviders = async () => {
+    const res = await request.get('/api/get-all-transport-providers');
+    return res.data;
+};
+
+export const requestUpdateTransportProviderStatus = async (data) => {
+    const res = await request.post('/api/update-transport-provider-status', data);
+    return res.data;
+};
+
+export const requestDeleteTransportProvider = async (data) => {
+    const res = await request.post('/api/delete-transport-provider', data);
+    return res.data;
+};
+
+export const requestCreateAdminRoutePrices = async (data) => {
+    const res = await request.post('/api/adminRoutePrices/create', data);
+    return res.data;
+};
+
+export const requestGetAdminRoutePrices = async () => {
+    const res = await request.get('/api/adminRoutePrices/get');
+    return res.data;
+};
+
+export const requestUpdateAdminRoutePrices = async (data) => {
+    const res = await request.post('/api/adminRoutePrices/update', data);
+    return res.data;
+};
+
+export const requestDeleteAdminRoutePrices = async (data) => {
+    const res = await request.post('/api/adminRoutePrices/delete', data);
+    return res.data;
+};
+
+export const requestGetUsersAdmin = async () => {
+    const res = await request.get('/api/get-users-admin');
+    return res.data;
+};
+
+export const requestUpdateUserAdmin = async (data) => {
+    const res = await request.post('/api/update-user-admin', data);
+    return res.data;
+};
+
+export const requestDeleteUserAdmin = async (data) => {
+    const res = await request.post('/api/delete-user-admin', data);
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

@@ -16,7 +16,12 @@ import {
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import classNames from 'classnames/bind';
 import styles from './VehicleManagement.module.scss';
-import { requestGetAllVehicles } from '../../../../config/request';
+import {
+    requestAddVehicle,
+    requestDeleteVehicle,
+    requestGetAllVehicles,
+    requestUpdateVehicle,
+} from '../../../../config/request';
 
 const cx = classNames.bind(styles);
 
@@ -32,24 +37,18 @@ const containerTypeColors = {
     hazardous: 'container-type-tag-hazardous',
 };
 
-// Mock data for providers
-const providers = [
-    { id: '60d5f8b9b9e9c83d48b021e4', name: 'Công ty vận tải A' },
-    { id: '60d5f8b9b9e9c83d48b021e5', name: 'Công ty vận tải B' },
-    { id: '60d5f8b9b9e9c83d48b021e6', name: 'Công ty vận tải C' },
-];
-
 function VehicleManagement() {
     const [vehicles, setVehicles] = useState([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [editingVehicle, setEditingVehicle] = useState(null);
     const [form] = Form.useForm();
 
+    const fetchData = async () => {
+        const res = await requestGetAllVehicles();
+        setVehicles(res.metadata);
+    };
+
     useEffect(() => {
-        const fetchData = async () => {
-            const res = await requestGetAllVehicles();
-            setVehicles(res.metadata);
-        };
         fetchData();
     }, []);
 
@@ -97,7 +96,7 @@ function VehicleManagement() {
                     <Popconfirm
                         title="Xác nhận xóa?"
                         description="Bạn có chắc muốn xóa xe này không?"
-                        onConfirm={() => handleDelete(record.id)}
+                        onConfirm={() => handleDelete(record._id)}
                         okText="Xóa"
                         cancelText="Hủy"
                     >
@@ -134,26 +133,26 @@ function VehicleManagement() {
         showModal();
     };
 
-    const handleDelete = (id) => {
-        setVehicles(vehicles.filter((vehicle) => vehicle.id !== id));
+    const handleDelete = async (id) => {
+        try {
+            await requestDeleteVehicle({ id });
+            await fetchData();
+        } catch (error) {
+            console.log(error);
+        }
     };
 
-    const handleFormSubmit = () => {
-        form.validateFields().then((values) => {
+    const handleFormSubmit = async () => {
+        form.validateFields().then(async (values) => {
             if (editingVehicle) {
                 // Update existing vehicle
-                setVehicles(
-                    vehicles.map((vehicle) =>
-                        vehicle.id === editingVehicle.id ? { ...values, id: editingVehicle.id } : vehicle,
-                    ),
-                );
+                console.log(editingVehicle);
+                await requestUpdateVehicle({ ...values, id: editingVehicle._id });
+                await fetchData();
             } else {
                 // Add new vehicle
-                const newVehicle = {
-                    ...values,
-                    id: `${Date.now()}`,
-                };
-                setVehicles([...vehicles, newVehicle]);
+                await requestAddVehicle(values);
+                await fetchData();
             }
             handleCancel();
         });
@@ -162,7 +161,7 @@ function VehicleManagement() {
     return (
         <div className={cx('vehicle-management')}>
             <div className={cx('header')}>
-                <Typography.Title level={2}>Quản lý xe vận chuyển</Typography.Title>
+                <Typography.Title level={4}>Quản lý xe vận chuyển</Typography.Title>
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
                     Thêm xe mới
                 </Button>
@@ -207,11 +206,9 @@ function VehicleManagement() {
                         rules={[{ required: true, message: 'Vui lòng chọn loại container!' }]}
                     >
                         <Select placeholder="Chọn loại container">
-                            <Select.Option value="Dry">Dry</Select.Option>
-                            <Select.Option value="Refrigerated">Refrigerated</Select.Option>
-                            <Select.Option value="Open Top">Open Top</Select.Option>
-                            <Select.Option value="Flat Rack">Flat Rack</Select.Option>
-                            <Select.Option value="Tank">Tank</Select.Option>
+                            <Select.Option value="dry">Hàng khô</Select.Option>
+                            <Select.Option value="refrigerated">Hàng lạnh</Select.Option>
+                            <Select.Option value="hazardous">Hàng nguy hiểm</Select.Option>
                         </Select>
                     </Form.Item>
 
@@ -220,12 +217,7 @@ function VehicleManagement() {
                         label="Kích thước container"
                         rules={[{ required: true, message: 'Vui lòng chọn kích thước container!' }]}
                     >
-                        <Select placeholder="Chọn kích thước container">
-                            <Select.Option value="20ft">20ft</Select.Option>
-                            <Select.Option value="40ft">40ft</Select.Option>
-                            <Select.Option value="40ft HC">40ft HC</Select.Option>
-                            <Select.Option value="45ft HC">45ft HC</Select.Option>
-                        </Select>
+                        <Input placeholder="Nhập kích thước container" />
                     </Form.Item>
 
                     <Form.Item
@@ -238,20 +230,6 @@ function VehicleManagement() {
 
                     <Form.Item name="canLiftContainer" label="Có thể nâng container" valuePropName="checked">
                         <Switch />
-                    </Form.Item>
-
-                    <Form.Item
-                        name="providerId"
-                        label="Nhà cung cấp"
-                        rules={[{ required: true, message: 'Vui lòng chọn nhà cung cấp!' }]}
-                    >
-                        <Select placeholder="Chọn nhà cung cấp">
-                            {providers.map((provider) => (
-                                <Select.Option key={provider.id} value={provider.id}>
-                                    {provider.name}
-                                </Select.Option>
-                            ))}
-                        </Select>
                     </Form.Item>
 
                     <Form.Item

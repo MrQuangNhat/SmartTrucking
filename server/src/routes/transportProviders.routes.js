@@ -11,4 +11,13 @@ router.post('/api/add-vehicle', asyncHandler(controllerTransportProviders.addVeh
 
 router.get('/api/filter-vehicles', asyncHandler(controllerTransportProviders.filterVehicleInShipmentRequest));
 
+router.get('/api/get-all-transport-providers', asyncHandler(controllerTransportProviders.getAllTransportProviders));
+
+router.post(
+    '/api/update-transport-provider-status',
+    asyncHandler(controllerTransportProviders.updateTransportProviderStatus),
+);
+
+router.post('/api/delete-transport-provider', asyncHandler(controllerTransportProviders.deleteTransportProvider));
+
 module.exports = router;

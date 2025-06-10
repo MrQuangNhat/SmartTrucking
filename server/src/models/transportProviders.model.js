@@ -7,8 +7,7 @@ const transportProviderSchema = new mongoose.Schema(
             required: true,
         },
         legalType: {
-            type: String, // ví dụ: 'company', 'individual', 'cooperative'
-            enum: ['company', 'individual', 'cooperative'],
+            type: String,
             required: true,
         },
         taxCode: {
@@ -18,12 +17,17 @@ const transportProviderSchema = new mongoose.Schema(
         },
         userId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'User', // giả định bạn có collection User
+            ref: 'User',
             required: true,
         },
         address: {
             type: String,
             required: true,
+        },
+        status: {
+            type: String,
+            enum: ['active', 'inactive'],
+            default: 'active',
         },
     },
     {

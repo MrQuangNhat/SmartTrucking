@@ -14,9 +14,14 @@ function route(app) {
     app.post('/api/update-user', usersRoutes);
     app.post('/api/update-avatar', usersRoutes);
     app.post('/api/vehicles/create', vehiclesRoutes);
+    app.get('/api/get-users-admin', usersRoutes);
+    app.post('/api/update-user-admin', usersRoutes);
+    app.post('/api/delete-user-admin', usersRoutes);
 
     //// get vehicles
     app.get('/api/get-vehicles', vehiclesRoutes);
+    app.post('/api/vehicles/update', vehiclesRoutes);
+    app.post('/api/vehicles/delete', vehiclesRoutes);
 
     //// shipment requests
     app.post('/api/shipmentRequests/calculate-price', shipmentRequestsRoutes);
@@ -30,6 +35,7 @@ function route(app) {
     app.post('/api/shipmentRequests/update-price-order-lcl', shipmentRequestsRoutes);
     app.get('/api/get-order-lcl-by-address', shipmentRequestsRoutes);
     app.get('/api/get-all-order-fcl', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/update-status-order-fcl', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);
@@ -37,6 +43,9 @@ function route(app) {
     app.post('/api/add-vehicle', transportProvidersRoutes);
     app.get('/api/filter-vehicle-in-shipment-request', transportProvidersRoutes);
     app.get('/api/filter-vehicles', transportProvidersRoutes);
+    app.get('/api/get-all-transport-providers', transportProvidersRoutes);
+    app.post('/api/update-transport-provider-status', transportProvidersRoutes);
+    app.post('/api/delete-transport-provider', transportProvidersRoutes);
 
     //// staff route
     app.get('/api/get-order-staff', shipmentRequestsRoutes);
@@ -46,6 +55,9 @@ function route(app) {
 
     //// admin route prices
     app.post('/api/adminRoutePrices/create', adminRoutePricesRoutes);
+    app.get('/api/adminRoutePrices/get', adminRoutePricesRoutes);
+    app.post('/api/adminRoutePrices/update', adminRoutePricesRoutes);
+    app.post('/api/adminRoutePrices/delete', adminRoutePricesRoutes);
 }
 
 module.exports = route;

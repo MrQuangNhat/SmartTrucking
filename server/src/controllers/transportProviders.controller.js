@@ -60,6 +60,38 @@ class TransportProvidersController {
             metadata: findVehicle,
         }).send(res);
     }
+
+    async getAllTransportProviders(req, res) {
+        const transportProviders = await modelTransportProviders.find();
+
+        return new OK({
+            message: 'Transport providers fetched successfully',
+            metadata: transportProviders,
+        }).send(res);
+    }
+
+    async updateTransportProviderStatus(req, res) {
+        const { transportProviderId, status } = req.body;
+        const transportProvider = await modelTransportProviders.findOneAndUpdate(
+            { _id: transportProviderId },
+            { status },
+            { new: true },
+        );
+
+        return new OK({
+            message: 'Transport provider status updated successfully',
+            metadata: transportProvider,
+        }).send(res);
+    }
+
+    async deleteTransportProvider(req, res) {
+        const { transportProviderId } = req.body;
+        await modelTransportProviders.findOneAndDelete({ _id: transportProviderId });
+
+        return new OK({
+            message: 'Transport provider deleted successfully',
+        }).send(res);
+    }
 }
 
 module.exports = new TransportProvidersController();

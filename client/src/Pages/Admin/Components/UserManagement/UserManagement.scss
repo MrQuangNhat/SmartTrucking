@@ -1,0 +1,66 @@
+.user-management {
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+
+        h2 {
+            margin-bottom: 0;
+        }
+    }
+
+    .filter-section {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+
+        .user-details {
+            margin-left: 12px;
+
+            .user-name {
+                font-weight: 500;
+            }
+
+            .user-email {
+                font-size: 12px;
+                color: rgba(0, 0, 0, 0.45);
+            }
+        }
+    }
+
+    .ant-tag {
+        min-width: 80px;
+        text-align: center;
+
+        &.ant-tag-red {
+            background-color: #fff1f0;
+            border-color: #ffa39e;
+            color: #cf1322;
+        }
+
+        &.ant-tag-blue {
+            background-color: #e6f7ff;
+            border-color: #91d5ff;
+            color: #096dd9;
+        }
+
+        &.ant-tag-purple {
+            background-color: #f9f0ff;
+            border-color: #d3adf7;
+            color: #722ed1;
+        }
+
+        &.ant-tag-green {
+            background-color: #f6ffed;
+            border-color: #b7eb8f;
+            color: #52c41a;
+        }
+    }
+}

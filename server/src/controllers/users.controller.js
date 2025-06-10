@@ -151,21 +151,11 @@ class controllerUsers {
     async updateUser(req, res) {
         const { id } = req.user;
         const { fullName, phone, address } = req.body;
-        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address }, { new: true });
+        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address, role }, { new: true });
         if (!updateUser) {
             throw new BadRequestError('Cập nhật thông tin thất bại');
         }
         new OK({ message: 'Cập nhật thông tin thành công' }).send(res);
-    }
-
-    async updateAvatar(req, res) {
-        const { id } = req.user;
-        const image = req.file;
-        const updateUser = await modelUser.findByIdAndUpdate(id, { avatar: image.filename }, { new: true });
-        if (!updateUser) {
-            throw new BadRequestError('Cập nhật ảnh đại diện thất bại');
-        }
-        new OK({ message: 'Cập nhật ảnh đại diện thành công' }).send(res);
     }
 
     async getUsersAdmin(req, res) {
@@ -184,6 +174,12 @@ class controllerUsers {
             throw new BadRequestError('Cập nhật thông tin thất bại');
         }
         new OK({ message: 'Cập nhật thông tin thành công' }).send(res);
+    }
+
+    async deleteUserAdmin(req, res) {
+        const { id } = req.body;
+        await modelUser.findByIdAndDelete(id);
+        new OK({ message: 'Xóa người dùng thành công' }).send(res);
     }
 }
 
