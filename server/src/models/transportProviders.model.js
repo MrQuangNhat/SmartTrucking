@@ -28,6 +28,9 @@ const transportProviderSchema = new mongoose.Schema(
             enum: ['active', 'inactive'],
             default: 'active',
         },
+        avatar: {
+            type: String,
+        },
     },
     {
         timestamps: true,

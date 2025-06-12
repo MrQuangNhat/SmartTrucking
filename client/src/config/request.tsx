@@ -263,6 +263,11 @@ export const requestPaymentsShipmentRequest = async (data) => {
     return res.data;
 };
 
+export const requestLogout = async () => {
+    const res = await request.get('/api/logout');
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

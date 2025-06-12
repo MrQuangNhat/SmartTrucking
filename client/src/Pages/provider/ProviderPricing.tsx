@@ -203,7 +203,7 @@ export default function ProviderPricing() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="containerSize">Kích thước (feet)</Label>
+                                        <Label htmlFor="containerSize">Kích thước (GP)</Label>
                                         <Input
                                             id="containerSize"
                                             value={formData.containerSize}
@@ -258,7 +258,7 @@ export default function ProviderPricing() {
                                                     {price.fromLocation} → {price.toLocation}
                                                 </h4>
                                                 <p className="text-sm text-muted-foreground">
-                                                    {price.containerType} ({price.containerSize} feet)
+                                                    {price.containerType} ({price.containerSize} GP)
                                                 </p>
                                             </div>
                                             <div className="flex items-center space-x-2">

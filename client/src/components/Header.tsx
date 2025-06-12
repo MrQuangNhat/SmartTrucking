@@ -2,11 +2,34 @@ import { Container } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '@/hooks/useStore';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { LogOut, User } from 'lucide-react';
+import { requestLogout } from '@/config/request';
+import { toast } from 'sonner';
 
 const Header = () => {
     const navigate = useNavigate();
 
     const { dataUser } = useStore();
+
+    const handleLogout = async () => {
+        try {
+            await requestLogout();
+            toast.success('Đăng xuất thành công');
+            setTimeout(() => {
+                navigate('/no-login');
+                window.location.reload();
+            }, 1000);
+        } catch (error) {
+            toast.error('Đăng xuất thất bại');
+        }
+    };
 
     return (
         <header className="bg-background border-b shadow-sm">
@@ -28,9 +51,32 @@ const Header = () => {
                     <Button variant="outline" onClick={() => navigate('/orders')} className="mr-2">
                         Đơn vận
                     </Button>
-                    <Link to="/login">
-                        <Button variant="outline">Đăng nhập</Button>
-                    </Link>
+
+                    {dataUser ? (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Avatar className="h-8 w-8 cursor-pointer">
+                                    <AvatarImage src={dataUser.avatarUrl} alt={dataUser.fullName} />
+                                    <AvatarFallback>{dataUser.fullName?.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <div className="px-2 py-1.5 text-sm font-medium">{dataUser.fullName || 'User'}</div>
+                                <DropdownMenuItem onClick={() => navigate('/profile')}>
+                                    <User className="mr-2 h-4 w-4" />
+                                    <span>Thông tin tài khoản</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleLogout}>
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    <span>Đăng xuất</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    ) : (
+                        <Link to="/login">
+                            <Button variant="outline">Đăng nhập</Button>
+                        </Link>
+                    )}
                 </nav>
             </div>
         </header>

@@ -153,7 +153,9 @@ class controllerUsers {
     async updateUser(req, res) {
         const { id } = req.user;
         const { fullName, phone, address } = req.body;
-        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address }, { new: true });
+        const findUser = await modelUser.findById(id);
+        const avatar = req.file ? req.file.filename : findUser.avatar;
+        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address, avatar }, { new: true });
         if (!updateUser) {
             throw new BadRequestError('Cập nhật thông tin thất bại');
         }

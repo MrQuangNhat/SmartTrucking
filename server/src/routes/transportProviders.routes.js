@@ -5,6 +5,20 @@ const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/che
 
 const controllerTransportProviders = require('../controllers/transportProviders.controller');
 
+const multer = require('multer');
+const path = require('path');
+
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, 'src/uploads/avatars');
+    },
+    filename: function (req, file, cb) {
+        cb(null, Date.now() + path.extname(file.originalname));
+    },
+});
+
+var upload = multer({ storage: storage });
+
 router.post(
     '/api/create-transport-provider',
     authUser,
@@ -33,6 +47,7 @@ router.get(
 router.post(
     '/api/update-transport-provider',
     authUser,
+    upload.single('avatar'),
     asyncHandler(controllerTransportProviders.updateTransportProvider),
 );
 

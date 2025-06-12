@@ -113,6 +113,7 @@ class TransportProvidersController {
             address: transportProvider.address,
             identityCard: transportProvider.driverIdentity,
             notes: transportProvider.notes,
+            avatar: transportProvider.avatar,
         };
 
         return new OK({
@@ -123,22 +124,33 @@ class TransportProvidersController {
 
     async updateTransportProvider(req, res) {
         const { id } = req.user;
-        const { ...data } = req.body;
+        const { name, phone, email, taxCode, address, notes } = req.body;
 
         const findProvider = await modelTransportProviders.findOne({ contactUserId: id });
+        const avatar = req.file ? req.file.filename : findProvider.avatar;
 
         if (!findProvider) {
             await modelTransportProviders.create({
                 contactUserId: id,
-                ...data,
+                name,
+                phone,
+                email,
+                taxCode,
+                address,
+                notes,
+                avatar,
             });
             return new OK({
                 message: 'Transport provider created successfully',
-                metadata: data,
+                metadata: findProvider,
             }).send(res);
         } else {
-            const transportProvider = await modelTransportProviders.findOneAndUpdate({ contactUserId: id }, data);
-            await modelUsers.findOneAndUpdate({ _id: id }, data);
+            const transportProvider = await modelTransportProviders.findOneAndUpdate(
+                { contactUserId: id },
+                { name, phone, email, taxCode, address, notes, avatar },
+                { new: true },
+            );
+            await modelUsers.findOneAndUpdate({ _id: id }, { name, phone, email, address });
 
             return new OK({
                 message: 'Transport provider updated successfully',

@@ -4,6 +4,7 @@ const port = 3000;
 
 const connectDB = require('./config/connectDB');
 const route = require('./routes/index.routes');
+const path = require('path');
 
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -16,6 +17,8 @@ app.use(cookieParser());
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+
+app.use(express.static(path.join(__dirname, '../src')));
 
 route(app);
 

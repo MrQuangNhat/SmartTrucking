@@ -5,6 +5,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import type { LCLBookingFormData } from '@/pages/LCLBooking';
+import { useStore } from '@/hooks/useStore';
 
 interface LCLBookingFormProps {
     onFormSubmit: (data: LCLBookingFormData) => void;
@@ -63,6 +64,8 @@ const LCLBookingForm = ({ onFormSubmit }: LCLBookingFormProps) => {
     const watchedValues = form.watch();
     const isFormComplete = Object.values(watchedValues).every((value) => value !== '');
 
+    const { dataCity } = useStore();
+
     return (
         <Card className="w-full">
             <CardHeader>
@@ -86,9 +89,9 @@ const LCLBookingForm = ({ onFormSubmit }: LCLBookingFormProps) => {
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
-                                                {cities.map((city) => (
-                                                    <SelectItem key={city} value={city}>
-                                                        {city}
+                                                {dataCity.map((city) => (
+                                                    <SelectItem key={city._id} value={city.name}>
+                                                        {city.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -112,9 +115,9 @@ const LCLBookingForm = ({ onFormSubmit }: LCLBookingFormProps) => {
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
-                                                {cities.map((city) => (
-                                                    <SelectItem key={city} value={city}>
-                                                        {city}
+                                                {dataCity.map((city) => (
+                                                    <SelectItem key={city._id} value={city.name}>
+                                                        {city.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>

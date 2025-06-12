@@ -27,6 +27,7 @@ import StaffProcessedOrders from './pages/staff/StaffProcessedOrders';
 import AdminPricing from './pages/admin/AdminPricing';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import UserProfile from './pages/UserProfile';
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const App = () => (
                 <BrowserRouter>
                     <Routes>
                         <Route path="/" element={<Index />} />
+                        <Route path="/profile" element={<UserProfile />} />
                         <Route path="/fcl-booking" element={<FCLBooking />} />
                         <Route path="/lcl-booking" element={<LCLBooking />} />
                         <Route path="/booking-success" element={<BookingSuccess />} />

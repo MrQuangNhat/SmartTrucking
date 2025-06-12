@@ -245,7 +245,7 @@ export default function ProviderVehicles() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="containerSize">Kích thước (feet) *</Label>
+                                        <Label htmlFor="containerSize">Kích thước (GP) *</Label>
                                         <Input
                                             id="containerSize"
                                             value={formData.containerSize}
@@ -340,7 +340,7 @@ export default function ProviderVehicles() {
                                             <div>
                                                 <h3 className="font-semibold text-lg">{vehicle.plateNumber}</h3>
                                                 <p className="text-sm text-muted-foreground">
-                                                    {vehicle.containerType} - {vehicle.containerSize} feet
+                                                    {vehicle.containerType} - {vehicle.containerSize} GP
                                                 </p>
                                             </div>
                                         </div>
