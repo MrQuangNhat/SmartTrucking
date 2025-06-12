@@ -1,4 +1,5 @@
 const modelVehicle = require('../models/vehicles.model');
+const modelTransportProvider = require('../models/transportProviders.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
@@ -6,11 +7,13 @@ const { BadRequestError } = require('../core/error.response');
 class controllerVehicles {
     async createVehicle(req, res) {
         const { id } = req.user;
+
+        const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
+
         const {
             plateNumber,
             driverName,
             driverPhone,
-            driverLicense,
             driverIdentity,
             driverNote,
             vehicleType,
@@ -20,23 +23,24 @@ class controllerVehicles {
             notes,
             containerType,
             containerSize,
+            containerNumber,
         } = req.body;
 
         const vehicle = await modelVehicle.create({
             plateNumber,
             driverName,
             driverPhone,
-            driverLicense,
             driverIdentity,
             driverNote,
             vehicleType,
             maxLoadKg,
             canLiftContainer,
-            providerId: id,
+            providerId: transportProvider._id,
             currentLocation,
             notes,
             containerType,
             containerSize,
+            containerNumber,
         });
 
         return new Created({
@@ -48,7 +52,9 @@ class controllerVehicles {
     async getVehicles(req, res) {
         const { id } = req.user;
 
-        const data = await modelVehicle.find({ providerId: id, status: 'available' });
+        const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
+
+        const data = await modelVehicle.find({ providerId: transportProvider._id });
         return new OK({
             message: 'Get vehicles successfully',
             metadata: data,
@@ -58,7 +64,6 @@ class controllerVehicles {
     async updateVehicle(req, res) {
         const { ...data } = req.body;
         const vehicle = await modelVehicle.findByIdAndUpdate(data.id, data);
-        console.log(vehicle);
         return new OK({
             message: 'Update vehicle successfully',
             metadata: vehicle,
@@ -70,6 +75,16 @@ class controllerVehicles {
         const vehicle = await modelVehicle.findByIdAndDelete(id);
         return new OK({
             message: 'Delete vehicle successfully',
+            metadata: vehicle,
+        }).send(res);
+    }
+
+    async getVehicleByProviderId(req, res) {
+        const { id } = req.user;
+        const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
+        const vehicle = await modelVehicle.find({ providerId: transportProvider._id, status: 'available' });
+        return new OK({
+            message: 'Get vehicle by id successfully',
             metadata: vehicle,
         }).send(res);
     }

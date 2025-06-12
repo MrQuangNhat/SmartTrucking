@@ -44,4 +44,30 @@ router.post(
     asyncHandler(controllerShipmentRequests.updateStatusOrderFcl),
 );
 
+//////////////
+router.get(
+    '/api/find-transport-in-order',
+    authUser,
+    asyncHandler(controllerShipmentRequests.findTransportProviderInOrder),
+);
+
+router.get('/api/find-one-shipment-request', authUser, asyncHandler(controllerShipmentRequests.findOneShipmentRequest));
+router.post(
+    '/api/shipmentRequests/update-provider-in-order-fcl-new',
+    authUser,
+    asyncHandler(controllerShipmentRequests.updateProviderInOrderFCLNew),
+);
+
+router.get('/api/get-order-lcl-to-fcl', authUser, asyncHandler(controllerShipmentRequests.getOrderLclToFcl));
+
+router.get('/api/get-order-fcl-by-provider', authUser, asyncHandler(controllerShipmentRequests.getOrderFclByProvider));
+
+router.post(
+    '/api/shipmentRequests/update-status-order-fcl-provider',
+    authUser,
+    asyncHandler(controllerShipmentRequests.updateStatusOrderFclProvider),
+);
+
+router.get('/api/get-order-by-user', authUser, asyncHandler(controllerShipmentRequests.getOrderByUser));
+
 module.exports = router;

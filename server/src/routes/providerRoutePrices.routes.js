@@ -11,4 +11,22 @@ router.post(
     asyncHandler(controllerProviderRoutePrices.CreateProviderRoutePrices),
 );
 
+router.get(
+    '/api/providerRoutePrices/get',
+    authUser,
+    asyncHandler(controllerProviderRoutePrices.GetProviderRoutePrices),
+);
+
+router.post(
+    '/api/providerRoutePrices/update',
+    authUser,
+    asyncHandler(controllerProviderRoutePrices.UpdateProviderRoutePrices),
+);
+
+router.post(
+    '/api/providerRoutePrices/delete',
+    authUser,
+    asyncHandler(controllerProviderRoutePrices.DeleteProviderRoutePrices),
+);
+
 module.exports = router;

@@ -1,0 +1,210 @@
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { MapPin, Calendar, Package, Truck, Star, QrCode, CreditCard } from 'lucide-react';
+
+import dayjs from 'dayjs';
+import { requestPaymentsShipmentRequest } from '@/config/request';
+
+interface OrderDetailModalProps {
+    order: any;
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+const OrderDetailModal = ({ order, isOpen, onClose }: OrderDetailModalProps) => {
+    console.log(order);
+
+    const [rating, setRating] = useState(order?.rating || 0);
+
+    if (!order) return null;
+
+    const getStatusColor = (status: string) => {
+        switch (status) {
+            case 'completed':
+                return 'bg-green-100 text-green-800';
+            case 'inProgress':
+                return 'bg-blue-100 text-blue-800';
+            case 'pending':
+                return 'bg-yellow-100 text-yellow-800';
+            default:
+                return 'bg-gray-100 text-gray-800';
+        }
+    };
+
+    const getStatusText = (status: string) => {
+        switch (status) {
+            case 'completed':
+                return 'Đã hoàn thành';
+            case 'inProgress':
+                return 'Đang vận chuyển';
+            case 'pending':
+                return 'Chờ thanh toán';
+            default:
+                return status;
+        }
+    };
+
+    const handleRatingClick = (star: number) => {
+        setRating(star);
+    };
+
+    const handlePaymentClick = async (orderId: string) => {
+        try {
+            const res = await requestPaymentsShipmentRequest({
+                typePayment: 'momo',
+                shipmentRequestId: orderId,
+                typeOrder: order.type,
+            });
+            window.open(res.metadata.payUrl, '_blank');
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle className="text-2xl">Chi tiết đơn hàng</DialogTitle>
+                </DialogHeader>
+
+                <div className="space-y-6">
+                    {/* Order Info */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center justify-between">
+                                <span>Thông tin đơn hàng</span>
+                                <Badge className={getStatusColor(order.status)}>{getStatusText(order.status)}</Badge>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="text-muted-foreground">Mã đơn hàng:</span>
+                                    <p className="font-medium">{order._id}</p>
+                                </div>
+                                <div>
+                                    <span className="text-muted-foreground">Ngày tạo:</span>
+                                    <p className="font-medium">{dayjs(order.createdDate).format('DD/MM/YYYY')}</p>
+                                </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="flex items-center space-x-2">
+                                <MapPin className="h-5 w-5 text-muted-foreground" />
+                                <span className="text-lg">
+                                    {order.pickupAddress} → {order.dropoffAddress}
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="text-muted-foreground">Container:</span>
+                                    <p className="font-medium">
+                                        {order.containerSize} - {order.containerType}
+                                    </p>
+                                </div>
+                                <div>
+                                    <span className="text-muted-foreground">Nhà vận tải:</span>
+                                    <p className="font-medium">{order.transportProvider?.name}</p>
+                                </div>
+                            </div>
+
+                            <div className="text-right">
+                                <span className="text-muted-foreground">Giá cước:</span>
+                                <p className="text-2xl font-bold text-primary">
+                                    {order.price.toLocaleString('vi-VN') + ' VNĐ'}
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Payment Info for pending payment orders */}
+                    {(order.paymentStatus || order.paymentsStatus) === 'pending' && (
+                        <Button onClick={() => handlePaymentClick(order._id)} className="w-full">
+                            Thanh toán ngay
+                        </Button>
+                    )}
+
+                    {/* Shipping Progress for in-transit orders */}
+                    {order.status === 'inProgress' && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center space-x-2">
+                                    <Truck className="h-5 w-5" />
+                                    <span>Tiến độ vận chuyển</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                        <span>Đã nhận hàng tại {order.from}</span>
+                                        <span className="text-sm text-muted-foreground ml-auto">15/01/2024</span>
+                                    </div>
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                        <span>Đang vận chuyển</span>
+                                        <span className="text-sm text-muted-foreground ml-auto">16/01/2024</span>
+                                    </div>
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
+                                        <span className="text-muted-foreground">Dự kiến giao hàng tại {order.to}</span>
+                                        <span className="text-sm text-muted-foreground ml-auto">
+                                            {order.deliveryDate}
+                                        </span>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {/* Rating for completed orders */}
+                    {order.status === 'completed' && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center space-x-2">
+                                    <Star className="h-5 w-5" />
+                                    <span>Đánh giá dịch vụ</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="flex items-center space-x-2">
+                                    <span>Đánh giá:</span>
+                                    <div className="flex space-x-1">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <Star
+                                                key={star}
+                                                className={`h-6 w-6 cursor-pointer ${
+                                                    star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                                                }`}
+                                                onClick={() => handleRatingClick(star)}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                    <p>Đã giao hàng thành công vào {order.deliveryDate}</p>
+                                </div>
+                                {rating > 0 && <Button className="w-full">Gửi đánh giá</Button>}
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    <div className="flex justify-end">
+                        <Button variant="outline" onClick={onClose}>
+                            Đóng
+                        </Button>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+export default OrderDetailModal;

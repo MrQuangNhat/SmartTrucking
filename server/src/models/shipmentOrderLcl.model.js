@@ -42,6 +42,18 @@ const shipmentOrderLclSchema = new mongoose.Schema(
         gpOrder: {
             type: Number,
         },
+        paymentStatus: {
+            type: String,
+            enum: ['pending', 'paid'],
+            default: 'pending',
+        },
+        containerSize: {
+            type: String,
+        },
+        transportProviderId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'TransportProvider',
+        },
     },
     {
         timestamps: true,

@@ -8,14 +8,13 @@ const transportProviderSchema = new mongoose.Schema(
         },
         legalType: {
             type: String,
-            required: true,
         },
         taxCode: {
             type: String,
             required: true,
             unique: true,
         },
-        userId: {
+        contactUserId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
             required: true,

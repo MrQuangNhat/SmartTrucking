@@ -1,25 +1,65 @@
 const modelProviderRoutePrices = require('../models/providerRoutePrices.models');
+const modelTransportProvider = require('../models/transportProviders.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
 
 class providerRoutePrices {
     async CreateProviderRoutePrices(req, res) {
+        const { from, to, containerType, containerSize, price, providerId } = req.body;
+
         const { id } = req.user;
-        const { fromLocation, toLocation, containerType, containerSize, price } = req.body;
+        const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
 
         const providerRoutePrices = await modelProviderRoutePrices.create({
-            fromLocation,
-            toLocation,
+            fromLocation: from,
+            toLocation: to,
             containerType,
             containerSize,
             price,
-            providerId: id,
+            providerId: transportProvider._id,
         });
 
         new Created({
             message: 'Tạo giá vận chuyển thành công',
             metadata: providerRoutePrices,
+        }).send(res);
+    }
+
+    async GetProviderRoutePrices(req, res) {
+        const { id } = req.user;
+        const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
+
+        const providerRoutePrices = await modelProviderRoutePrices.find({ providerId: transportProvider._id });
+
+        new OK({
+            message: 'Lấy giá vận chuyển thành công',
+            metadata: providerRoutePrices,
+        }).send(res);
+    }
+
+    async UpdateProviderRoutePrices(req, res) {
+        const { id, from, to, price, containerType, containerSize } = req.body;
+
+        const providerRoutePrices = await modelProviderRoutePrices.findByIdAndUpdate(id, {
+            fromLocation: from,
+            toLocation: to,
+            price,
+            containerType,
+            containerSize,
+        });
+
+        new OK({
+            message: 'Cập nhật giá vận chuyển thành công',
+            metadata: providerRoutePrices,
+        }).send(res);
+    }
+
+    async DeleteProviderRoutePrices(req, res) {
+        const { id } = req.body;
+        await modelProviderRoutePrices.findByIdAndDelete(id);
+        new OK({
+            message: 'Xóa giá vận chuyển thành công',
         }).send(res);
     }
 }

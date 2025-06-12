@@ -1,19 +1,20 @@
 const modelTransportProviders = require('../models/transportProviders.model');
 const modelShipmentRequests = require('../models/shipmentRequests.model');
 const modelVehicles = require('../models/vehicles.model');
+const modelUsers = require('../models/users.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
 
 class TransportProvidersController {
     createTransportProvider = async (req, res) => {
-        const { name, legalType, taxCode, contactUserId, address } = req.body;
-
+        const { name, legalType, taxCode, address } = req.body;
+        const { id } = req.user;
         const transportProvider = await modelTransportProviders.create({
             name,
             legalType,
             taxCode,
-            contactUserId,
+            contactUserId: id,
             address,
         });
 
@@ -37,6 +38,12 @@ class TransportProvidersController {
 
         const shipmentRequest = await modelShipmentRequests.findOne({ _id: shipmentRequestId });
         shipmentRequest.vehicleId = vehicleId;
+        shipmentRequest.status = 'inProgress';
+
+        const findVehicle = await modelVehicles.findOne({ _id: vehicleId });
+        findVehicle.status = 'busy';
+        await findVehicle.save();
+
         await shipmentRequest.save();
 
         return new OK({
@@ -48,10 +55,10 @@ class TransportProvidersController {
     async filterVehicleInShipmentRequest(req, res) {
         const { shipmentRequestId } = req.query;
         const shipmentRequest = await modelShipmentRequests.findOne({ _id: shipmentRequestId });
+
         const findVehicle = await modelVehicles.find({
-            providerId: shipmentRequest.transportProviderId,
+            // providerId: shipmentRequest.transportProviderId.toString(),
             status: 'available',
-            containerSize: { $gte: shipmentRequest.containerSize },
             containerType: shipmentRequest.containerType,
         });
 
@@ -91,6 +98,53 @@ class TransportProvidersController {
         return new OK({
             message: 'Transport provider deleted successfully',
         }).send(res);
+    }
+
+    async getTransportProviderByIdUser(req, res) {
+        const { id } = req.user;
+        const transportProvider = await modelTransportProviders.findOne({ contactUserId: id });
+        const findUser = await modelUsers.findOne({ _id: id });
+        const data = {
+            fullName: findUser.fullName,
+            name: transportProvider.name,
+            phone: findUser.phone,
+            email: findUser.email,
+            taxCode: transportProvider.taxCode,
+            address: transportProvider.address,
+            identityCard: transportProvider.driverIdentity,
+            notes: transportProvider.notes,
+        };
+
+        return new OK({
+            message: 'Transport provider fetched successfully',
+            metadata: data,
+        }).send(res);
+    }
+
+    async updateTransportProvider(req, res) {
+        const { id } = req.user;
+        const { ...data } = req.body;
+
+        const findProvider = await modelTransportProviders.findOne({ contactUserId: id });
+
+        if (!findProvider) {
+            await modelTransportProviders.create({
+                contactUserId: id,
+                ...data,
+            });
+            return new OK({
+                message: 'Transport provider created successfully',
+                metadata: data,
+            }).send(res);
+        } else {
+            const transportProvider = await modelTransportProviders.findOneAndUpdate({ contactUserId: id }, data);
+            await modelUsers.findOneAndUpdate({ _id: id }, data);
+
+            return new OK({
+                message: 'Transport provider updated successfully',
+                metadata: transportProvider,
+            }).send(res);
+        }
     }
 }
 

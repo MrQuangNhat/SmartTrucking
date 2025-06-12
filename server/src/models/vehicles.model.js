@@ -15,10 +15,6 @@ const vehicleSchema = new mongoose.Schema(
             type: String, // số điện thoại tài xế
             required: true,
         },
-        driverLicense: {
-            type: String, // giấy phép lái xe
-            required: true,
-        },
         driverIdentity: {
             type: String, // số CMND tài xế
             required: true,
@@ -26,7 +22,6 @@ const vehicleSchema = new mongoose.Schema(
         driverNote: {
             type: String, // ghi chú tài xế
         },
-
         containerType: {
             type: String, // loại container
             required: true,
@@ -53,9 +48,6 @@ const vehicleSchema = new mongoose.Schema(
         },
         currentLocation: {
             type: String, // vị trí hiện tại của xe
-        },
-        notes: {
-            type: String, // ghi chú
         },
     },
     {

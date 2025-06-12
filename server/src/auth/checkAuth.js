@@ -39,7 +39,8 @@ const authAdmin = async (req, res, next) => {
         next(error);
     }
 };
-const authEmployee = async (req, res, next) => {
+
+const authProvider = async (req, res, next) => {
     try {
         const user = req.cookies.token;
         if (!user) throw new BadUserRequestError('Bạn không có quyền truy cập');
@@ -47,7 +48,25 @@ const authEmployee = async (req, res, next) => {
         const decoded = await verifyToken(token);
         const { id } = decoded;
         const findUser = await modelUser.findById(id);
-        if (findUser.role !== 'employer') {
+        if (findUser.role !== 'providerAdmin') {
+            throw new BadUser2RequestError('Bạn không có quyền truy cập');
+        }
+        req.user = decoded;
+        next();
+    } catch (error) {
+        next(error);
+    }
+};
+
+const authStaff = async (req, res, next) => {
+    try {
+        const user = req.cookies.token;
+        if (!user) throw new BadUserRequestError('Bạn không có quyền truy cập');
+        const token = user;
+        const decoded = await verifyToken(token);
+        const { id } = decoded;
+        const findUser = await modelUser.findById(id);
+        if (findUser.role !== 'staff') {
             throw new BadUser2RequestError('Bạn không có quyền truy cập');
         }
         req.user = decoded;
@@ -61,5 +80,6 @@ module.exports = {
     asyncHandler,
     authUser,
     authAdmin,
-    authEmployee,
+    authProvider,
+    authStaff,
 };

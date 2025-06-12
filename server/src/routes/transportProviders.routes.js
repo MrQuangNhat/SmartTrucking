@@ -5,7 +5,11 @@ const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/che
 
 const controllerTransportProviders = require('../controllers/transportProviders.controller');
 
-router.post('/api/create-transport-provider', asyncHandler(controllerTransportProviders.createTransportProvider));
+router.post(
+    '/api/create-transport-provider',
+    authUser,
+    asyncHandler(controllerTransportProviders.createTransportProvider),
+);
 router.get('/api/get-transport-providers', asyncHandler(controllerTransportProviders.getTransportProviders));
 router.post('/api/add-vehicle', asyncHandler(controllerTransportProviders.addVehicleToShipmentRequest));
 
@@ -19,5 +23,17 @@ router.post(
 );
 
 router.post('/api/delete-transport-provider', asyncHandler(controllerTransportProviders.deleteTransportProvider));
+
+router.get(
+    '/api/get-transport-provider-by-id-user',
+    authUser,
+    asyncHandler(controllerTransportProviders.getTransportProviderByIdUser),
+);
+
+router.post(
+    '/api/update-transport-provider',
+    authUser,
+    asyncHandler(controllerTransportProviders.updateTransportProvider),
+);
 
 module.exports = router;

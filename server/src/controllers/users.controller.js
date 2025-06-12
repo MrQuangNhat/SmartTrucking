@@ -99,7 +99,9 @@ class controllerUsers {
                 sameSite: 'Strict',
                 maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
             });
-            new OK({ message: 'Đăng nhập thành công', metadata: { token, refreshToken } }).send(res);
+            new OK({ message: 'Đăng nhập thành công', metadata: { token, refreshToken, role: findUser.role } }).send(
+                res,
+            );
         }
     }
 
@@ -151,7 +153,7 @@ class controllerUsers {
     async updateUser(req, res) {
         const { id } = req.user;
         const { fullName, phone, address } = req.body;
-        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address, role }, { new: true });
+        const updateUser = await modelUser.findByIdAndUpdate(id, { fullName, phone, address }, { new: true });
         if (!updateUser) {
             throw new BadRequestError('Cập nhật thông tin thất bại');
         }
@@ -164,10 +166,11 @@ class controllerUsers {
     }
 
     async updateUserAdmin(req, res) {
-        const { id, fullName, email, phone, address, role, isActive } = req.body;
+        const { id, fullName, email, phone, address, role } = req.body;
+
         const updateUser = await modelUser.findByIdAndUpdate(
             id,
-            { fullName, email, phone, address, role, isActive },
+            { fullName, email, phone, address, role },
             { new: true },
         );
         if (!updateUser) {

@@ -31,11 +31,13 @@ class AdminRoutePricesController {
     }
 
     async updateAdminRoutePrices(req, res) {
-        const { id, containerType, containerSize, baseFee, ratePerKm, note } = req.body;
+        const { id, containerType, containerSize, baseFee, ratePerKm } = req.body;
+
+        console.log(req.body);
 
         const adminRoutePrices = await modelAdminRoutePrices.findOneAndUpdate(
             { _id: id },
-            { containerType, containerSize, baseFee, ratePerKm, note },
+            { containerType, containerSize, baseFee, ratePerKm },
             { new: true },
         );
 

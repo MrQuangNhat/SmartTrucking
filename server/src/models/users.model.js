@@ -24,6 +24,9 @@ const userSchema = new Schema(
         avatar: {
             type: String,
         },
+        address: {
+            type: String,
+        },
         role: {
             type: String,
             enum: ['customer', 'providerAdmin', 'staff', 'admin'],

@@ -19,10 +19,10 @@ function route(app) {
     app.post('/api/delete-user-admin', usersRoutes);
 
     //// get vehicles
-    app.get('/api/get-vehicles', vehiclesRoutes);
+    app.get('/api/get-vehicles-in-provider', vehiclesRoutes);
     app.post('/api/vehicles/update', vehiclesRoutes);
     app.post('/api/vehicles/delete', vehiclesRoutes);
-
+    app.get('/api/vehicles/get-vehicle-by-provider-id', vehiclesRoutes);
     //// shipment requests
     app.post('/api/shipmentRequests/calculate-price', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/create', shipmentRequestsRoutes);
@@ -36,6 +36,8 @@ function route(app) {
     app.get('/api/get-order-lcl-by-address', shipmentRequestsRoutes);
     app.get('/api/get-all-order-fcl', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/update-status-order-fcl', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/update-status-order-fcl-provider', shipmentRequestsRoutes);
+    app.get('/api/get-order-by-user', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);
@@ -46,12 +48,24 @@ function route(app) {
     app.get('/api/get-all-transport-providers', transportProvidersRoutes);
     app.post('/api/update-transport-provider-status', transportProvidersRoutes);
     app.post('/api/delete-transport-provider', transportProvidersRoutes);
+    app.get('/api/get-transport-provider-by-id-user', transportProvidersRoutes);
+    app.post('/api/update-transport-provider', transportProvidersRoutes);
+    app.get('/api/get-order-fcl-by-provider', shipmentRequestsRoutes);
+
+    ////// new find transport in order
+    app.get('/api/find-transport-in-order', shipmentRequestsRoutes);
+    app.get('/api/find-one-shipment-request', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/update-provider-in-order-fcl-new', shipmentRequestsRoutes);
+    app.get('/api/get-order-lcl-to-fcl', shipmentRequestsRoutes);
 
     //// staff route
     app.get('/api/get-order-staff', shipmentRequestsRoutes);
 
     //// provider route prices
     app.post('/api/providerRoutePrices/create', providerRoutePricesRoutes);
+    app.get('/api/providerRoutePrices/get', providerRoutePricesRoutes);
+    app.post('/api/providerRoutePrices/update', providerRoutePricesRoutes);
+    app.post('/api/providerRoutePrices/delete', providerRoutePricesRoutes);
 
     //// admin route prices
     app.post('/api/adminRoutePrices/create', adminRoutePricesRoutes);
