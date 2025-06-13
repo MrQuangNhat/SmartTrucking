@@ -10,7 +10,7 @@ const shipmentOrderLclSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ['pending', 'inProgress', 'completed', 'cancelled'],
+            enum: ['pending', 'inProgress', 'confirmed', 'completed', 'cancelled'],
             default: 'pending',
         },
 

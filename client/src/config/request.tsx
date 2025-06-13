@@ -268,6 +268,26 @@ export const requestLogout = async () => {
     return res.data;
 };
 
+export const requestCreatePreviewOrder = async (data) => {
+    const res = await request.post('/api/previewOrder/create', data);
+    return res.data;
+};
+
+export const requestCancelOrderFcl = async (data) => {
+    const res = await request.post('/api/shipmentRequests/cancel-order-fcl', data);
+    return res.data;
+};
+
+export const requestGetOrderAdmin = async () => {
+    const res = await request.get('/api/get-order-admin');
+    return res.data;
+};
+
+export const requestGetTransportProviderAdmin = async () => {
+    const res = await request.get('/api/get-transport-provider-admin');
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

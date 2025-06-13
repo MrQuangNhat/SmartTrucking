@@ -38,7 +38,7 @@ class TransportProvidersController {
 
         const shipmentRequest = await modelShipmentRequests.findOne({ _id: shipmentRequestId });
         shipmentRequest.vehicleId = vehicleId;
-        shipmentRequest.status = 'inProgress';
+        shipmentRequest.status = 'pendingPayment';
 
         const findVehicle = await modelVehicles.findOne({ _id: vehicleId });
         findVehicle.status = 'busy';
@@ -127,7 +127,7 @@ class TransportProvidersController {
         const { name, phone, email, taxCode, address, notes } = req.body;
 
         const findProvider = await modelTransportProviders.findOne({ contactUserId: id });
-        const avatar = req.file ? req.file.filename : findProvider.avatar;
+        const avatar = req.file ? req.file.filename : findProvider.avatar || null;
 
         if (!findProvider) {
             await modelTransportProviders.create({
@@ -147,7 +147,7 @@ class TransportProvidersController {
         } else {
             const transportProvider = await modelTransportProviders.findOneAndUpdate(
                 { contactUserId: id },
-                { name, phone, email, taxCode, address, notes, avatar },
+                { name, phone, email, taxCode, address, notes, avatar: avatar || null },
                 { new: true },
             );
             await modelUsers.findOneAndUpdate({ _id: id }, { name, phone, email, address });
@@ -157,6 +157,25 @@ class TransportProvidersController {
                 metadata: transportProvider,
             }).send(res);
         }
+    }
+
+    async getTransportProviderAdmin(req, res) {
+        const transportProviders = await modelTransportProviders.find();
+        const data = await Promise.all(
+            transportProviders.map(async (item) => {
+                const user = await modelUsers.findOne({ _id: item.contactUserId });
+                const vehicles = await modelVehicles.find({ providerId: item._id });
+                return {
+                    ...item._doc,
+                    user,
+                    vehicles,
+                };
+            }),
+        );
+        return new OK({
+            message: 'Transport providers fetched successfully',
+            metadata: data,
+        }).send(res);
     }
 }
 

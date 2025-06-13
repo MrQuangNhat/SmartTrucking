@@ -6,30 +6,29 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Package, Truck, MapPin, Calendar, Eye } from 'lucide-react';
+import { Package, Truck, MapPin, Calendar, Eye, Check, X } from 'lucide-react';
 import OrderDetailModal from '@/components/OrderDetailModal';
-import { requestGetOrderByUser } from '@/config/request';
+import { requestCancelOrderFcl, requestGetOrderByUser } from '@/config/request';
 import dayjs from 'dayjs';
+import { toast } from 'sonner';
 
 // Mock data for orders with new statuses
 
-const getStatusColor = (status: string) => {
+const getStatusColorPayment = (status: string) => {
     switch (status) {
-        case 'completed':
-            return 'bg-green-100 text-green-800';
         case 'paid':
             return 'bg-blue-100 text-blue-800';
         case 'pending':
             return 'bg-yellow-100 text-yellow-800';
+        case 'confirmed':
+            return 'bg-green-100 text-green-800';
         default:
             return 'bg-gray-100 text-gray-800';
     }
 };
 
-const getStatusText = (status: string) => {
+const getStatusTextPayment = (status: string) => {
     switch (status) {
-        case 'completed':
-            return 'Đã hoàn thành';
         case 'paid':
             return 'Đã thanh toán';
         case 'pending':
@@ -39,7 +38,7 @@ const getStatusText = (status: string) => {
     }
 };
 
-const getStatusColor2 = (status: string) => {
+const getStatusColorStatus = (status: string) => {
     switch (status) {
         case 'completed':
             return 'bg-green-100 text-green-800';
@@ -47,19 +46,29 @@ const getStatusColor2 = (status: string) => {
             return 'bg-blue-100 text-blue-800';
         case 'pending':
             return 'bg-yellow-100 text-yellow-800';
+        case 'pendingPayment':
+            return 'bg-yellow-100 text-yellow-800';
+        case 'confirmed':
+            return 'bg-green-100 text-green-800';
         default:
             return 'bg-gray-100 text-gray-800';
     }
 };
 
-const getStatusText2 = (status: string) => {
+const getStatusTextStatus = (status: string) => {
     switch (status) {
         case 'completed':
             return 'Đã hoàn thành';
         case 'inProgress':
             return 'Đang vận chuyển';
+        case 'canceled':
+            return 'Đã huỷ';
+        case 'confirmed':
+            return 'Đã xác nhận';
         case 'pending':
             return 'Đang xác nhận';
+        case 'pendingPayment':
+            return 'Chờ xác nhận';
         default:
             return status;
     }
@@ -77,11 +86,12 @@ const Orders = () => {
 
     const [orders, setOrders] = useState([]);
 
+    const fetchData = async () => {
+        const res = await requestGetOrderByUser();
+        setOrders(res.metadata);
+    };
+
     useEffect(() => {
-        const fetchData = async () => {
-            const res = await requestGetOrderByUser();
-            setOrders(res.metadata);
-        };
         fetchData();
     }, []);
 
@@ -96,6 +106,17 @@ const Orders = () => {
             return orders.filter((order) => order.status === 'completed');
         }
         return [];
+    };
+
+    const handleCancelOrder = async (order: any) => {
+        const data = {
+            typeOrder: order.type ? order.type : order.detailOrder.length <= 0 ? 'fcl' : 'lcl',
+            id: order._id,
+        };
+
+        await requestCancelOrderFcl(data);
+        fetchData();
+        toast.success('Huỷ đơn hàng thành công');
     };
 
     return (
@@ -205,24 +226,27 @@ const Orders = () => {
                                                             </div>
                                                         </div>
                                                     </TableCell>
-                                                    <TableCell>{order?.transportProvider?.name}</TableCell>
+                                                    <TableCell>
+                                                        {order?.transportProvider?.name || 'Chưa có nhà vận tải'}
+                                                    </TableCell>
                                                     <TableCell className="font-medium">
-                                                        {order?.price?.toLocaleString('vi-VN') + ' VNĐ'}
+                                                        {order.price > 0
+                                                            ? order?.price?.toLocaleString('vi-VN') + ' VNĐ'
+                                                            : 'Chưa có giá cước'}
                                                     </TableCell>
                                                     <TableCell>
-                                                        <Badge className={getStatusColor2(order.status)}>
-                                                            {getStatusText2(order.status)}
+                                                        <Badge className={getStatusColorStatus(order.status)}>
+                                                            {getStatusTextStatus(order.status)}
                                                         </Badge>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <Badge
-                                                            className={getStatusColor(
+                                                        <Badge className={getStatusColorPayment(order.paymentsStatus)}>
+                                                            {getStatusTextPayment(
                                                                 order.paymentsStatus || order.paymentStatus,
                                                             )}
-                                                        >
-                                                            {getStatusText(order.paymentsStatus || order.paymentStatus)}
                                                         </Badge>
                                                     </TableCell>
+
                                                     <TableCell>
                                                         <div className="flex items-center space-x-1">
                                                             <Calendar className="h-4 w-4 text-muted-foreground" />
@@ -232,14 +256,26 @@ const Orders = () => {
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => handleOrderClick(order)}
-                                                        >
-                                                            <Eye className="h-4 w-4 mr-1" />
-                                                            Chi tiết
-                                                        </Button>
+                                                        <div className="flex items-center space-x-1">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => handleOrderClick(order)}
+                                                            >
+                                                                <Eye className="h-4 w-4 mr-1" />
+                                                                Chi tiết
+                                                            </Button>
+                                                            {order.status === 'pending' && (
+                                                                <Button
+                                                                    onClick={() => handleCancelOrder(order)}
+                                                                    variant="destructive"
+                                                                    size="sm"
+                                                                >
+                                                                    <X className="h-4 w-4 mr-1" />
+                                                                    Huỷ đơn
+                                                                </Button>
+                                                            )}
+                                                        </div>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -253,7 +289,12 @@ const Orders = () => {
             </div>
             <Footer />
 
-            <OrderDetailModal order={selectedOrder} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+            <OrderDetailModal
+                fetchData={fetchData}
+                order={selectedOrder}
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+            />
         </div>
     );
 };

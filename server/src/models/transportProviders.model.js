@@ -30,6 +30,7 @@ const transportProviderSchema = new mongoose.Schema(
         },
         avatar: {
             type: String,
+            default: null,
         },
     },
     {

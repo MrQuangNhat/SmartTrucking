@@ -99,7 +99,10 @@ const CarrierList = ({ formData, onCarrierSelect, selectedCarrier, transportProv
                             <CardContent className="p-4">
                                 <div className="flex items-start space-x-4">
                                     <img
-                                        src={carrier.image || '/placeholder.svg'}
+                                        src={
+                                            `http://localhost:3000/uploads/avatars/${carrier.provider.avatar}` ||
+                                            '/placeholder.svg'
+                                        }
                                         alt={carrierName}
                                         className="w-16 h-16 rounded-lg object-cover"
                                     />

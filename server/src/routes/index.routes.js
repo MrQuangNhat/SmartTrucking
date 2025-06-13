@@ -4,6 +4,7 @@ const shipmentRequestsRoutes = require('./shipmentRequests.routes');
 const transportProvidersRoutes = require('./transportProviders.routes');
 const providerRoutePricesRoutes = require('./providerRoutePrices.routes');
 const adminRoutePricesRoutes = require('./adminRoutePrices.routes');
+const previewOrderRoutes = require('./previewOrder.routes');
 
 function route(app) {
     app.post('/api/register', usersRoutes);
@@ -38,6 +39,8 @@ function route(app) {
     app.post('/api/shipmentRequests/update-status-order-fcl', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/update-status-order-fcl-provider', shipmentRequestsRoutes);
     app.get('/api/get-order-by-user', shipmentRequestsRoutes);
+    app.post('/api/shipmentRequests/cancel-order-fcl', shipmentRequestsRoutes);
+    app.get('/api/get-order-admin', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);
@@ -51,6 +54,7 @@ function route(app) {
     app.get('/api/get-transport-provider-by-id-user', transportProvidersRoutes);
     app.post('/api/update-transport-provider', transportProvidersRoutes);
     app.get('/api/get-order-fcl-by-provider', shipmentRequestsRoutes);
+    app.get('/api/get-transport-provider-admin', transportProvidersRoutes);
 
     ////// new find transport in order
     app.get('/api/find-transport-in-order', shipmentRequestsRoutes);
@@ -72,6 +76,9 @@ function route(app) {
     app.get('/api/adminRoutePrices/get', adminRoutePricesRoutes);
     app.post('/api/adminRoutePrices/update', adminRoutePricesRoutes);
     app.post('/api/adminRoutePrices/delete', adminRoutePricesRoutes);
+
+    //// preview order
+    app.post('/api/previewOrder/create', previewOrderRoutes);
 }
 
 module.exports = route;

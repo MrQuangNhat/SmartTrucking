@@ -5,6 +5,7 @@ const modelVehicle = require('../models/vehicles.model');
 const modelTransportProvider = require('../models/transportProviders.model');
 const modelShipmentOrderLcl = require('../models/shipmentOrderLcl.model');
 const modelUser = require('../models/users.model');
+const modelPreviewOrder = require('../models/previewOrder.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
@@ -13,6 +14,8 @@ const axios = require('axios');
 const crypto = require('crypto');
 const haversine = require('haversine-distance');
 const { VNPay, ignoreLogger, ProductCode, VnpLocale, dateFormat } = require('vnpay');
+
+const { calculateDistanceSimple } = require('../services/getAddress');
 
 async function getCoordinates(address) {
     try {
@@ -321,10 +324,12 @@ class controllerShipmentRequests {
         if (suffix === 'fcl') {
             const shipmentRequest = await modelShipmentRequest.findOne({ _id: id });
             shipmentRequest.paymentsStatus = 'paid';
+            shipmentRequest.status = 'confirmed';
             await shipmentRequest.save();
         } else if (suffix === 'lcl') {
             const shipmentRequest = await modelShipmentOrderLcl.findOne({ _id: id });
             shipmentRequest.paymentStatus = 'paid';
+            shipmentRequest.status = 'confirmed';
             await shipmentRequest.save();
         }
 
@@ -434,7 +439,7 @@ class controllerShipmentRequests {
             await modelShipmentOrderLcl.findOneAndUpdate(
                 { _id: item.orderId },
                 {
-                    status: 'inProgress',
+                    status: 'confirmed',
                     price: item.price,
                     transportProviderId: transportProvider,
                     containerSize,
@@ -503,6 +508,8 @@ class controllerShipmentRequests {
         const { id, status } = req.body;
 
         const order = await modelShipmentRequest.findOneAndUpdate({ _id: id }, { status });
+        console.log(order);
+
         new OK({
             message: 'Cập nhật trạng thái đơn hàng thành công',
             metadata: order,
@@ -513,6 +520,27 @@ class controllerShipmentRequests {
         try {
             const { pickupAddress, dropoffAddress, containerType, containerSize } = req.query;
 
+            // Validate input
+            if (!pickupAddress || !dropoffAddress || !containerType || !containerSize) {
+                throw new BadRequestError('Thiếu thông tin cần thiết để tìm nhà vận chuyển');
+            }
+
+            // Calculate distance first since we'll need it for both cases
+            const distance = await calculateDistanceSimple(pickupAddress, dropoffAddress);
+            if (!distance) {
+                throw new BadRequestError('Không thể tính khoảng cách giữa hai địa điểm');
+            }
+
+            // Get admin prices for the container type and size
+            const adminRoutePrices = await modelAdminRoutePrices.findOne({
+                containerType,
+                containerSize: { $gte: containerSize },
+            });
+
+            if (!adminRoutePrices) {
+                throw new BadRequestError('Không tìm thấy bảng giá phù hợp');
+            }
+
             // Find providers with exact matching routes
             const providerRoutePrices = await modelProviderRoutePrices.find({
                 fromLocation: pickupAddress,
@@ -521,36 +549,7 @@ class controllerShipmentRequests {
                 containerSize: { $gte: containerSize },
             });
 
-            // If we have direct routes, return those providers with their prices
-            if (providerRoutePrices.length > 0) {
-                // Get provider details for each route
-                const result = await Promise.all(
-                    providerRoutePrices.map(async (route) => {
-                        console.log(route);
-
-                        const provider = await modelTransportProvider.findOne({
-                            _id: route.providerId,
-                        });
-
-                        return {
-                            provider,
-                            price: route.price,
-                            isDirectRoute: true,
-                            containerType,
-                            containerSize,
-                            pickupAddress,
-                            dropoffAddress,
-                        };
-                    }),
-                );
-
-                return new OK({
-                    message: 'Danh sách nhà vận chuyển và giá vận chuyển',
-                    metadata: result,
-                }).send(res);
-            }
-
-            // If no direct routes, get all active providers and calculate admin prices
+            // Get all active providers
             const activeProviders = await modelTransportProvider.find({
                 status: 'active',
             });
@@ -559,35 +558,72 @@ class controllerShipmentRequests {
                 throw new BadRequestError('Không tìm thấy nhà vận chuyển nào');
             }
 
-            // Calculate distance for price calculation
-            const distance = await getDistanceBetweenAddresses(pickupAddress, dropoffAddress);
-
-            // Get admin prices for the container type and size
-            const adminRoutePrices = await modelAdminRoutePrices.find({
-                containerType,
-                containerSize: { $gte: containerSize },
+            // Get all preview orders for rating calculation
+            const previewOrders = await modelPreviewOrder.find({
+                transportProviderId: { $in: activeProviders.map((p) => p._id) },
             });
 
-            if (adminRoutePrices.length === 0) {
-                throw new BadRequestError('Không tìm thấy bảng giá phù hợp');
-            }
+            // Create a map of provider ratings
+            const providerRatings = previewOrders.reduce((acc, order) => {
+                if (!acc[order.transportProviderId]) {
+                    acc[order.transportProviderId] = { total: 0, count: 0 };
+                }
+                acc[order.transportProviderId].total += order.rating;
+                acc[order.transportProviderId].count += 1;
+                return acc;
+            }, {});
 
-            // Use the first matching admin price for calculations
-            const adminPrice = adminRoutePrices[0];
+            // Process results
+            const result = await Promise.all(
+                activeProviders.map(async (provider) => {
+                    const rating = providerRatings[provider._id]
+                        ? providerRatings[provider._id].total / providerRatings[provider._id].count
+                        : 0;
 
-            // Apply admin pricing to all active providers
-            const result = activeProviders.map((provider) => {
-                const calculatedPrice = (adminPrice.baseFee + adminPrice.ratePerKm * distance).toFixed(0);
-                return {
-                    provider,
-                    price: parseInt(calculatedPrice),
-                    isDirectRoute: false,
-                    containerType,
-                    containerSize,
-                    pickupAddress,
-                    dropoffAddress,
-                    distance: distance.toFixed(2),
-                };
+                    // Check if provider has direct route
+                    const directRoute = providerRoutePrices.find(
+                        (route) => route.providerId.toString() === provider._id.toString(),
+                    );
+
+                    if (directRoute) {
+                        return {
+                            provider,
+                            price: directRoute.price,
+                            isDirectRoute: true,
+                            containerType,
+                            containerSize,
+                            pickupAddress,
+                            dropoffAddress,
+                            distance: distance.toFixed(2),
+                            rating: Number(rating.toFixed(1)) || 0,
+                        };
+                    } else {
+                        // Calculate price using admin route prices
+                        const calculatedPrice = Math.round(
+                            adminRoutePrices.baseFee + adminRoutePrices.ratePerKm * distance,
+                        );
+
+                        return {
+                            provider,
+                            price: calculatedPrice,
+                            isDirectRoute: false,
+                            containerType,
+                            containerSize,
+                            pickupAddress,
+                            dropoffAddress,
+                            distance: distance.toFixed(2),
+                            rating: rating.toFixed(1),
+                        };
+                    }
+                }),
+            );
+
+            // Sort results by rating (descending) and then by price (ascending)
+            result.sort((a, b) => {
+                if (b.rating !== a.rating) {
+                    return b.rating - a.rating;
+                }
+                return a.price - b.price;
             });
 
             return new OK({
@@ -678,6 +714,22 @@ class controllerShipmentRequests {
                 const findOrderLcl = await modelShipmentOrderLcl.find({
                     _id: { $in: item.detailOrder.map((item) => item.orderId) },
                 });
+
+                const findOrderLcl2 = await modelShipmentOrderLcl.find({
+                    _id: { $in: item.detailOrder.map((item) => item.orderId) },
+                });
+
+                await Promise.all(
+                    findOrderLcl2.map(async (item2) => {
+                        if (item2.paymentStatus === 'paid' && item.status === 'pendingPayment') {
+                            await modelShipmentRequest.findOneAndUpdate(
+                                { detailOrder: item.detailOrder },
+                                { status: 'confirmed' },
+                            );
+                        }
+                    }),
+                );
+
                 const data = await Promise.all(
                     findOrderLcl.map(async (item2) => {
                         const user = await modelUser.findOne({ _id: item2.userId });
@@ -704,7 +756,17 @@ class controllerShipmentRequests {
 
     async updateStatusOrderFclProvider(req, res) {
         const { id, status } = req.body;
-        const order = await modelShipmentRequest.findOneAndUpdate({ _id: id }, { status });
+        const order = await modelShipmentRequest.findOneAndUpdate({ _id: id }, { status }, { new: true });
+
+        if (status === 'completed') {
+            const findOrder = await modelShipmentRequest.findOne({ _id: id });
+            const findVehicle = await modelVehicle.findOne({ _id: findOrder.vehicleId });
+            await modelVehicle.findOneAndUpdate({ _id: findVehicle._id }, { status: 'available' }, { new: true });
+            await modelShipmentOrderLcl.updateMany(
+                { _id: { $in: findOrder.detailOrder.map((item) => item.orderId) } },
+                { status: 'completed' },
+            );
+        }
         new OK({
             message: 'Cập nhật trạng thái đơn hàng thành công',
             metadata: order,
@@ -712,10 +774,98 @@ class controllerShipmentRequests {
     }
 
     async getOrderByUser(req, res) {
+        // const { id } = req.user;
+        // const findOrderFcl = await modelShipmentRequest.find({ userId: id });
+        // const newDataOrderFcl = await Promise.all(
+        //     findOrderFcl.map(async (item) => {
+        //         const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
+        //         const previewOrder = await modelPreviewOrder.findOne({ orderId: item._id });
+        //         return {
+        //             ...item._doc,
+        //             transportProvider,
+        //             previewOrder,
+        //         };
+        //     }),
+        // );
+
+        // const findOrderLclToFcl = await modelShipmentRequest.find({
+        //     type: 'fcl',
+        //     detailOrder: { $ne: [] },
+        // });
+
+        // const data = await Promise.all(
+        //     findOrderLclToFcl.flatMap((item) =>
+        //         item.detailOrder
+        //             .filter((item2) => item2.price > 0)
+        //             .map(async (item2) => {
+        //                 const order = await modelShipmentOrderLcl.findOne({ _id: item2.orderId });
+        //                 const findTransportProvider = await modelTransportProvider.findOne({
+        //                     _id: item.transportProviderId,
+        //                 });
+        //                 const previewOrder = await modelPreviewOrder.findOne({ orderId: item2.orderId });
+        //                 return {
+        //                     ...order._doc,
+        //                     transportProvider: findTransportProvider,
+        //                     price: item2.price,
+        //                     paymentsStatus: item.paymentsStatus,
+        //                     status: item.status,
+        //                     previewOrder,
+        //                 };
+        //             }),
+        //     ),
+        // );
+
+        // const dataLcl = data.filter((item) => item.userId.toString() === id);
+        // const newData = newDataOrderFcl.concat(dataLcl);
+
+        // new OK({
+        //     message: 'Lấy danh sách đơn hàng thành công',
+        //     metadata: newData,
+        // }).send(res);
+
         const { id } = req.user;
         const findOrderFcl = await modelShipmentRequest.find({ userId: id });
-        const newDataOrderFcl = await Promise.all(
-            findOrderFcl.map(async (item) => {
+        const findOrderLcl = await modelShipmentOrderLcl.find({ userId: id });
+
+        const newData = findOrderFcl.concat(findOrderLcl);
+
+        const data = await Promise.all(
+            newData.map(async (item) => {
+                const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
+                const previewOrder = await modelPreviewOrder.findOne({ orderId: item._id });
+                return {
+                    ...item._doc,
+                    transportProvider,
+                    previewOrder,
+                };
+            }),
+        );
+        new OK({
+            message: 'Lấy danh sách đơn hàng thành công',
+            metadata: data,
+        }).send(res);
+    }
+
+    async cancelOrderFcl(req, res) {
+        const { typeOrder, id } = req.body;
+        if (typeOrder === 'fcl') {
+            await modelShipmentRequest.findOneAndDelete({ _id: id });
+            new OK({
+                message: 'Huỷ đơn hàng thành công',
+            }).send(res);
+        }
+        if (typeOrder === 'lcl') {
+            await modelShipmentOrderLcl.findOneAndDelete({ _id: id });
+            new OK({
+                message: 'Huỷ đơn hàng thành công',
+            }).send(res);
+        }
+    }
+
+    async getOrderAdmin(req, res) {
+        const findOrder = await modelShipmentRequest.find();
+        const data = await Promise.all(
+            findOrder.map(async (item) => {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
                 return {
                     ...item._doc,
@@ -723,38 +873,9 @@ class controllerShipmentRequests {
                 };
             }),
         );
-
-        const findOrderLclToFcl = await modelShipmentRequest.find({
-            type: 'fcl',
-            detailOrder: { $ne: [] },
-        });
-
-        const data = await Promise.all(
-            findOrderLclToFcl.flatMap((item) =>
-                item.detailOrder
-                    .filter((item2) => item2.price > 0)
-                    .map(async (item2) => {
-                        const order = await modelShipmentOrderLcl.findOne({ _id: item2.orderId });
-                        const findTransportProvider = await modelTransportProvider.findOne({
-                            _id: item.transportProviderId,
-                        });
-                        return {
-                            ...order._doc,
-                            transportProvider: findTransportProvider,
-                            price: item2.price,
-                            paymentsStatus: item.paymentsStatus,
-                            status: item.status,
-                        };
-                    }),
-            ),
-        );
-
-        const dataLcl = data.filter((item) => item.userId.toString() === id);
-        const newData = newDataOrderFcl.concat(dataLcl);
-
         new OK({
             message: 'Lấy danh sách đơn hàng thành công',
-            metadata: newData,
+            metadata: data,
         }).send(res);
     }
 }

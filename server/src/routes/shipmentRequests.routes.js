@@ -70,4 +70,12 @@ router.post(
 
 router.get('/api/get-order-by-user', authUser, asyncHandler(controllerShipmentRequests.getOrderByUser));
 
+router.post(
+    '/api/shipmentRequests/cancel-order-fcl',
+    authUser,
+    asyncHandler(controllerShipmentRequests.cancelOrderFcl),
+);
+
+router.get('/api/get-order-admin', asyncHandler(controllerShipmentRequests.getOrderAdmin));
+
 module.exports = router;

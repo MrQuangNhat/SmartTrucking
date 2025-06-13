@@ -18,8 +18,10 @@ function RegisterUser() {
             await requestRegister(values);
             message.success('đăng ký thành công');
             setTimeout(() => {
-                navigate('/');
-            }, 2000);
+                window.location.reload();
+            }, 1000);
+
+            navigate('/');
         } catch (error) {
             message.error(error.response.data.message);
         }

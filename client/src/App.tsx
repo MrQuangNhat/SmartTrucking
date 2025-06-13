@@ -28,6 +28,8 @@ import AdminPricing from './pages/admin/AdminPricing';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserProfile from './pages/UserProfile';
+import AdminOrder from './pages/admin/AdminOrder';
+import AdminProvider from './pages/admin/AdminProvider';
 
 const queryClient = new QueryClient();
 
@@ -64,6 +66,8 @@ const App = () => (
                         <Route path="/admin" element={<AdminDashboard />} />
                         <Route path="/admin/users" element={<AdminUsers />} />
                         <Route path="/admin/pricing" element={<AdminPricing />} />
+                        <Route path="/admin/orders" element={<AdminOrder />} />
+                        <Route path="/admin/providers" element={<AdminProvider />} />
                         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                         <Route path="*" element={<NotFound />} />
                     </Routes>

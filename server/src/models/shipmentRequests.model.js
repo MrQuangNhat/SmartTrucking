@@ -13,7 +13,7 @@ const ShippingOrderSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ['pending', 'inProgress', 'completed', 'cancelled'], // trạng thái đơn hàng
+            enum: ['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed', 'cancelled'], // trạng thái đơn hàng
         },
         paymentsStatus: {
             type: String,

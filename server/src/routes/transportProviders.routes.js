@@ -51,4 +51,6 @@ router.post(
     asyncHandler(controllerTransportProviders.updateTransportProvider),
 );
 
+router.get('/api/get-transport-provider-admin', asyncHandler(controllerTransportProviders.getTransportProviderAdmin));
+
 module.exports = router;

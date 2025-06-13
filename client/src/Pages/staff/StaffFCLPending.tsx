@@ -281,16 +281,20 @@ const StaffFCLPending = () => {
                                                                                             {provider.provider.name}
                                                                                         </h4>
                                                                                         <div className="text-sm text-muted-foreground mt-1">
-                                                                                            <span>Rating: {5} ⭐</span>
+                                                                                            <span>
+                                                                                                Rating:{' '}
+                                                                                                {provider?.rating?.toFixed(
+                                                                                                    1,
+                                                                                                ) || 0}{' '}
+                                                                                                ⭐
+                                                                                            </span>
                                                                                         </div>
                                                                                     </div>
                                                                                     <div className="text-right">
                                                                                         <div className="font-medium">
-                                                                                            {provider.price.toLocaleString() ||
-                                                                                                (
-                                                                                                    provider.price /
-                                                                                                    provider.distance
-                                                                                                ).toLocaleString()}
+                                                                                            {provider?.price
+                                                                                                ? provider?.price.toLocaleString()
+                                                                                                : provider?.prices[0]?.price.toLocaleString()}
                                                                                             đ/km
                                                                                         </div>
                                                                                     </div>

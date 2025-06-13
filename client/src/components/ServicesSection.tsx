@@ -2,9 +2,12 @@ import { Container } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
+import { useStore } from '@/hooks/useStore';
 
 const ServicesSection = () => {
     const navigate = useNavigate();
+
+    const { dataUser } = useStore();
 
     return (
         <section id="services" className="py-20 bg-background">
@@ -50,7 +53,11 @@ const ServicesSection = () => {
                                 </div>
                             </div>
                             <div className="pt-4">
-                                <Button className="w-full" size="lg" onClick={() => navigate('/fcl-booking')}>
+                                <Button
+                                    className="w-full"
+                                    size="lg"
+                                    onClick={() => navigate(dataUser._id ? '/fcl-booking' : '/login')}
+                                >
                                     Đặt Xe Ngay
                                 </Button>
                             </div>
@@ -94,7 +101,7 @@ const ServicesSection = () => {
                                     variant="secondary"
                                     className="w-full"
                                     size="lg"
-                                    onClick={() => navigate('/lcl-booking')}
+                                    onClick={() => navigate(dataUser._id ? '/lcl-booking' : '/login')}
                                 >
                                     Tạo Đơn Hàng Lẻ
                                 </Button>

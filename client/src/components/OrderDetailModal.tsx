@@ -7,15 +7,17 @@ import { Separator } from '@/components/ui/separator';
 import { MapPin, Calendar, Package, Truck, Star, QrCode, CreditCard } from 'lucide-react';
 
 import dayjs from 'dayjs';
-import { requestPaymentsShipmentRequest } from '@/config/request';
+import { requestCreatePreviewOrder, requestPaymentsShipmentRequest } from '@/config/request';
+import { toast } from 'sonner';
 
 interface OrderDetailModalProps {
     order: any;
     isOpen: boolean;
     onClose: () => void;
+    fetchData: () => void;
 }
 
-const OrderDetailModal = ({ order, isOpen, onClose }: OrderDetailModalProps) => {
+const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModalProps) => {
     console.log(order);
 
     const [rating, setRating] = useState(order?.rating || 0);
@@ -60,6 +62,23 @@ const OrderDetailModal = ({ order, isOpen, onClose }: OrderDetailModalProps) => 
                 typeOrder: order.type,
             });
             window.open(res.metadata.payUrl, '_blank');
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const handleCreatePreviewOrder = async (orderId: string) => {
+        try {
+            console.log(order);
+
+            const res = await requestCreatePreviewOrder({
+                orderId,
+                rating,
+                transportProviderId: order.transportProvider,
+            });
+            toast.success('Gửi đánh giá thành công');
+            await fetchData();
+            onClose();
         } catch (error) {
             console.log(error);
         }
@@ -165,7 +184,7 @@ const OrderDetailModal = ({ order, isOpen, onClose }: OrderDetailModalProps) => 
                     )}
 
                     {/* Rating for completed orders */}
-                    {order.status === 'completed' && (
+                    {order.status === 'completed' && !order.previewOrder && (
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center space-x-2">
@@ -191,7 +210,11 @@ const OrderDetailModal = ({ order, isOpen, onClose }: OrderDetailModalProps) => 
                                 <div className="text-sm text-muted-foreground">
                                     <p>Đã giao hàng thành công vào {order.deliveryDate}</p>
                                 </div>
-                                {rating > 0 && <Button className="w-full">Gửi đánh giá</Button>}
+                                {rating > 0 && (
+                                    <Button onClick={() => handleCreatePreviewOrder(order._id)} className="w-full">
+                                        Gửi đánh giá
+                                    </Button>
+                                )}
                             </CardContent>
                         </Card>
                     )}

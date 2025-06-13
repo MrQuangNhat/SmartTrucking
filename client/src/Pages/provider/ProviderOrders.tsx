@@ -93,27 +93,6 @@ const mockOrders = [
     },
 ];
 
-const mockAvailableVehicles = [
-    {
-        id: '1',
-        licensePlate: '51A-12345',
-        driverName: 'Nguyễn Văn B',
-        driverPhone: '0987654321',
-        containerType: 'dry',
-        containerSize: '40GP',
-        currentLocation: 'TP.HCM',
-    },
-    {
-        id: '3',
-        licensePlate: '61C-11111',
-        driverName: 'Lê Văn D',
-        driverPhone: '0111222333',
-        containerType: 'dry',
-        containerSize: '40GP',
-        currentLocation: 'TP.HCM',
-    },
-];
-
 export default function ProviderOrders() {
     const { toast } = useToast();
     const [orders, setOrders] = useState(mockOrders);
@@ -128,11 +107,6 @@ export default function ProviderOrders() {
     };
 
     useEffect(() => {
-        // Sử dụng mockdata thay vì gọi API
-        // setOrders(mockOrders);
-
-        // Bỏ comment đoạn này khi cần gọi API thực tế
-
         fetchData();
     }, []);
 
@@ -147,9 +121,10 @@ export default function ProviderOrders() {
     const getStatusBadge = (status: string) => {
         const statusMap = {
             pending: { label: 'Chờ xác nhận', className: 'bg-yellow-100 text-yellow-800' },
+            pendingPayment: { label: 'Chờ thanh toán', className: 'bg-yellow-100 text-yellow-800' },
+            confirmed: { label: 'Đã xác nhận', className: 'bg-blue-100 text-blue-800' },
             inProgress: { label: 'Đang vận chuyển', className: 'bg-blue-100 text-blue-800' },
             completed: { label: 'Hoàn thành', className: 'bg-green-100 text-green-800' },
-            cancelled: { label: 'Đã hủy', className: 'bg-red-100 text-red-800' },
         };
         const statusInfo = statusMap[status as keyof typeof statusMap] || { label: status, className: 'bg-gray-100' };
         return <Badge className={statusInfo.className}>{statusInfo.label}</Badge>;
@@ -161,6 +136,15 @@ export default function ProviderOrders() {
                 return order.status === status;
             }
             return order.status === status;
+        });
+    };
+
+    const getOrdersByStatusPayment = (paymentsStatus: string) => {
+        return orders.filter((order) => {
+            if (paymentsStatus === 'pendingPayment') {
+                return order.status === 'pendingPayment' || order.status === 'confirmed';
+            }
+            return order.status === paymentsStatus;
         });
     };
 
@@ -193,7 +177,9 @@ export default function ProviderOrders() {
             id: order._id,
             status: newStatus,
         });
-        fetchData();
+        setTimeout(() => {
+            fetchData();
+        }, 100);
         toast({
             title: 'Cập nhật thành công',
             description: `Đơn hàng ${order._id} đã được chuyển sang trạng thái ${
@@ -213,29 +199,35 @@ export default function ProviderOrders() {
                 <Tabs defaultValue="pending" className="space-y-4">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="pending">Chờ xác nhận ({getOrdersByStatus('pending').length})</TabsTrigger>
+                        <TabsTrigger value="pendingPayment">
+                            Chờ thanh toán ({getOrdersByStatusPayment('pendingPayment').length})
+                        </TabsTrigger>
                         <TabsTrigger value="inProgress">
                             Đang vận chuyển ({getOrdersByStatus('inProgress').length})
                         </TabsTrigger>
                         <TabsTrigger value="completed">
                             Hoàn thành ({getOrdersByStatus('completed').length})
                         </TabsTrigger>
-                        <TabsTrigger value="cancelled">Đã hủy ({getOrdersByStatus('cancelled').length})</TabsTrigger>
                     </TabsList>
 
-                    {['pending', 'inProgress', 'completed', 'cancelled'].map((status) => (
+                    {['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed'].map((status) => (
                         <TabsContent key={status} value={status}>
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
                                         {status === 'pending' && 'Đơn hàng chờ xác nhận'}
+                                        {status === 'pendingPayment' && 'Đơn hàng chờ thanh toán'}
+                                        {status === 'confirmed' && 'Đơn hàng đã xác nhận'}
                                         {status === 'inProgress' && 'Đơn hàng đang vận chuyển'}
                                         {status === 'completed' && 'Đơn hàng đã hoàn thành'}
-                                        {status === 'cancelled' && 'Đơn hàng đã hủy'}
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="space-y-4">
-                                        {getOrdersByStatus(status).map((order: any) => (
+                                        {(status === 'pendingPayment'
+                                            ? getOrdersByStatusPayment(status)
+                                            : getOrdersByStatus(status)
+                                        ).map((order: any) => (
                                             <div
                                                 key={order._id}
                                                 className="border rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -252,9 +244,10 @@ export default function ProviderOrders() {
                                                         <Button size="sm" onClick={() => handleViewOrder(order)}>
                                                             Xem chi tiết
                                                         </Button>
-                                                        {status !== 'pending' &&
-                                                            status !== 'completed' &&
-                                                            status !== 'cancelled' && (
+                                                        {order.status !== 'pending' &&
+                                                            order.status !== 'completed' &&
+                                                            order.status !== 'pendingPayment' &&
+                                                            order.status !== 'confirmed' && (
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"
@@ -265,6 +258,15 @@ export default function ProviderOrders() {
                                                                     Hoàn thành đơn
                                                                 </Button>
                                                             )}
+                                                        {order.status === 'confirmed' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() => handleUpdateStatus(order, 'inProgress')}
+                                                            >
+                                                                Bắt đầu vận chuyển
+                                                            </Button>
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
@@ -275,7 +277,7 @@ export default function ProviderOrders() {
                                                     <div>
                                                         <p className="text-muted-foreground">Giá</p>
                                                         <p className="font-medium">
-                                                            {order.price.toLocaleString()} VNĐ
+                                                            {order?.price?.toLocaleString()} VNĐ
                                                         </p>
                                                     </div>
                                                     <div>
@@ -288,7 +290,10 @@ export default function ProviderOrders() {
                                             </div>
                                         ))}
 
-                                        {getOrdersByStatus(status).length === 0 && (
+                                        {(status === 'pendingPayment'
+                                            ? getOrdersByStatusPayment(status)
+                                            : getOrdersByStatus(status)
+                                        ).length === 0 && (
                                             <p className="text-center text-muted-foreground py-8">
                                                 Không có đơn hàng nào
                                             </p>
@@ -434,7 +439,7 @@ export default function ProviderOrders() {
 
                                                 {selectedVehicle && (
                                                     <Button onClick={handleConfirmOrder} className="w-full">
-                                                        Xác nhận và bắt đầu vận chuyển
+                                                        Xác nhận đơn hàng
                                                     </Button>
                                                 )}
                                             </div>

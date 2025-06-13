@@ -23,7 +23,7 @@ const Header = () => {
             await requestLogout();
             toast.success('Đăng xuất thành công');
             setTimeout(() => {
-                navigate('/no-login');
+                navigate('/');
                 window.location.reload();
             }, 1000);
         } catch (error) {
@@ -48,11 +48,13 @@ const Header = () => {
                     <a href="#contact" className="text-muted-foreground hover:text-foreground transition-colors">
                         Liên hệ
                     </a>
-                    <Button variant="outline" onClick={() => navigate('/orders')} className="mr-2">
-                        Đơn vận
-                    </Button>
+                    {dataUser._id && (
+                        <Button variant="outline" onClick={() => navigate('/orders')} className="mr-2">
+                            Đơn vận
+                        </Button>
+                    )}
 
-                    {dataUser ? (
+                    {dataUser._id ? (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Avatar className="h-8 w-8 cursor-pointer">

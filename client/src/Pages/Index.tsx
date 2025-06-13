@@ -15,7 +15,7 @@ const Index = () => {
 
     useEffect(() => {
         if (!Cookies.get('logged')) {
-            navigate('/no-login');
+            navigate('/');
         }
     }, [dataUser]);
 
