@@ -86,7 +86,7 @@ function AdminProvider() {
                                         <TableCell>
                                             <div className="flex items-center text-sm">
                                                 <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
-                                                {provider.user.address}
+                                                {provider.address}
                                             </div>
                                         </TableCell>
                                         <TableCell>

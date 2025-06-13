@@ -867,9 +867,25 @@ class controllerShipmentRequests {
         const data = await Promise.all(
             findOrder.map(async (item) => {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
+                const user = await modelUser.findOne({ _id: item.userId });
+                const detailOrder = await modelShipmentOrderLcl.find({
+                    _id: { $in: item.detailOrder.map((item) => item.orderId) },
+                });
+                const detailOrder2 = await Promise.all(
+                    detailOrder.map(async (item) => {
+                        const user = await modelUser.findOne({ _id: item.userId });
+                        return {
+                            ...item._doc,
+                            user,
+                        };
+                    }),
+                );
+
                 return {
                     ...item._doc,
                     transportProvider,
+                    user,
+                    detailOrder: detailOrder2,
                 };
             }),
         );
