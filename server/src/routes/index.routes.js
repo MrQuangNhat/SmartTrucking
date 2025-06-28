@@ -18,7 +18,13 @@ function route(app) {
     app.get('/api/get-users-admin', usersRoutes);
     app.post('/api/update-user-admin', usersRoutes);
     app.post('/api/delete-user-admin', usersRoutes);
+    app.get('/api/get-statistics-dashboard', usersRoutes);
+    app.get('/api/get-statistics-staff', usersRoutes);
+    app.get('/api/get-statistics-provider', usersRoutes);
 
+    app.get('/api/check-provider', usersRoutes);
+    app.get('/api/check-staff', usersRoutes);
+    app.get('/api/check-admin', usersRoutes);
     //// get vehicles
     app.get('/api/get-vehicles-in-provider', vehiclesRoutes);
     app.post('/api/vehicles/update', vehiclesRoutes);

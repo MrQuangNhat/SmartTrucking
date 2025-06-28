@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/checkAuth');
+const { asyncHandler, authUser, authAdmin, authProvider } = require('../auth/checkAuth');
 
 const controllerTransportProviders = require('../controllers/transportProviders.controller');
 
@@ -21,7 +21,7 @@ var upload = multer({ storage: storage });
 
 router.post(
     '/api/create-transport-provider',
-    authUser,
+    authProvider,
     asyncHandler(controllerTransportProviders.createTransportProvider),
 );
 router.get('/api/get-transport-providers', asyncHandler(controllerTransportProviders.getTransportProviders));

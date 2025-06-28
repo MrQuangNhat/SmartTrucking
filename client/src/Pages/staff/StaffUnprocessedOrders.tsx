@@ -144,7 +144,6 @@ const StaffUnprocessedOrders = () => {
     };
 
     return (
-        <StaffLayout>
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
                     <div>
@@ -328,7 +327,7 @@ const StaffUnprocessedOrders = () => {
                     </CardContent>
                 </Card>
             </div>
-        </StaffLayout>
+
     );
 };
 

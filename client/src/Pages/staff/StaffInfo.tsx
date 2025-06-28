@@ -44,7 +44,6 @@ const StaffInfo = () => {
     }, [dataUser]);
 
     return (
-        <StaffLayout>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-3xl font-bold text-foreground">Thông tin cá nhân</h1>
@@ -115,7 +114,7 @@ const StaffInfo = () => {
                     </CardContent>
                 </Card>
             </div>
-        </StaffLayout>
+
     );
 };
 

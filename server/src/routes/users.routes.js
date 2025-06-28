@@ -15,7 +15,7 @@ const storage = multer.diskStorage({
 
 var upload = multer({ storage: storage });
 
-const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/checkAuth');
+const { asyncHandler, authUser, authAdmin, authProvider, authStaff } = require('../auth/checkAuth');
 
 const controllerUsers = require('../controllers/users.controller');
 
@@ -28,5 +28,27 @@ router.post('/api/update-user', authUser, upload.single('avatar'), asyncHandler(
 router.get('/api/get-users-admin', asyncHandler(controllerUsers.getUsersAdmin));
 router.post('/api/update-user-admin', asyncHandler(controllerUsers.updateUserAdmin));
 router.post('/api/delete-user-admin', asyncHandler(controllerUsers.deleteUserAdmin));
+
+router.get('/api/get-statistics-dashboard', asyncHandler(controllerUsers.getStatisticsDashboard));
+router.get('/api/get-statistics-staff', asyncHandler(controllerUsers.getStatisticsStaff));
+router.get('/api/get-statistics-provider', authProvider, asyncHandler(controllerUsers.getStatisticsProvider));
+
+router.get('/api/check-provider', authProvider, (req, res) => {
+    return res.status(200).json({
+        message: 'Provider is authenticated',
+    });
+});
+
+router.get('/api/check-staff', authStaff, (req, res) => {
+    return res.status(200).json({
+        message: 'Staff is authenticated',
+    });
+});
+
+router.get('/api/check-admin', authAdmin, (req, res) => {
+    return res.status(200).json({
+        message: 'Admin is authenticated',
+    });
+});
 
 module.exports = router;

@@ -1,18 +1,20 @@
 
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { 
-  Package, 
-  User, 
-  Menu,
-  X,
-  Calendar,
-  List,
-  CheckCircle,
-  Truck
-} from "lucide-react";
+import { Package, User,Menu, LogOut, X,Calendar,List,CheckCircle,Truck} from "lucide-react";
+import { useStore } from '@/hooks/useStore';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { requestLogout } from '@/config/request';
+import { toast } from 'sonner';
+import { Outlet } from 'react-router-dom';
 
 interface StaffLayoutProps {
   children: React.ReactNode;
@@ -29,6 +31,20 @@ const navigation = [
 export default function StaffLayout({ children }: StaffLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { dataUser } = useStore();
+      const navigate = useNavigate();
+      const handleLogout = async () => {
+          try {
+              await requestLogout();
+              toast.success('Đăng xuất thành công');
+              setTimeout(() => {
+                  navigate('/');
+                  window.location.reload();
+              }, 1000);
+          } catch (error) {
+              toast.error('Đăng xuất thất bại');
+          }
+      };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -99,17 +115,33 @@ export default function StaffLayout({ children }: StaffLayoutProps) {
           <div className="flex items-center space-x-4">
             <div className="text-sm">
               <span className="text-gray-500">Xin chào,</span>
-              <span className="font-medium ml-1">Staff ABC</span>
+              <span className="font-medium ml-1">Staff </span>
+              <span className="font-medium ml-1" >{dataUser.fullName}</span>
             </div>
             <Button variant="outline" size="sm" asChild>
               <Link to="/">Trang chủ</Link>
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Avatar className="h-8 w-8 cursor-pointer">
+                  <AvatarImage src={dataUser.avatarUrl} alt={dataUser.fullName} />
+                    <AvatarFallback>{dataUser.fullName?.charAt(0)}</AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <div className="px-2 py-1.5 text-sm font-medium">{dataUser.fullName || 'User'}</div>
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Đăng xuất</span>
+                  </DropdownMenuItem>
+               </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
         {/* Page content */}
         <main className="p-6">
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>

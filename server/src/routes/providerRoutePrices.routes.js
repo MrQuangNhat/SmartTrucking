@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
 
-const { asyncHandler, authUser, authAdmin, authEmployee } = require('../auth/checkAuth');
+const { asyncHandler, authUser, authAdmin, authProvider } = require('../auth/checkAuth');
 
 const controllerProviderRoutePrices = require('../controllers/providerRoutePrices.controller');
 
 router.post(
     '/api/providerRoutePrices/create',
-    authUser,
+    authProvider,
     asyncHandler(controllerProviderRoutePrices.CreateProviderRoutePrices),
 );
 

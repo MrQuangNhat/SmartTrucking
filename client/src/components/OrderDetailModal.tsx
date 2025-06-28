@@ -61,7 +61,7 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                 shipmentRequestId: orderId,
                 typeOrder: order.type,
             });
-            window.open(res.metadata.payUrl, '_blank');
+            window.open(res.metadata, '_blank');
         } catch (error) {
             console.log(error);
         }

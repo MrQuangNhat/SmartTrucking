@@ -1,14 +1,27 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Users, Menu, X, DollarSign, ShieldCheck, Package, Truck } from 'lucide-react';
+import { Users, Menu, X, DollarSign, ShieldCheck, Package, Truck, Calendar } from 'lucide-react';
+import { useStore } from '@/hooks/useStore';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { LogOut, User } from 'lucide-react';
+import { requestLogout } from '@/config/request';
+import { toast } from 'sonner';
+import { Outlet } from 'react-router-dom';
 
 interface AdminLayoutProps {
     children: React.ReactNode;
 }
 
 const navigation = [
+    { name: 'Dashboard', href: '/admin', icon: Calendar },
     { name: 'Quản lý người dùng', href: '/admin/users', icon: Users },
     { name: 'Bảng giá', href: '/admin/pricing', icon: DollarSign },
     { name: 'Đơn hàng', href: '/admin/orders', icon: Package },
@@ -18,6 +31,20 @@ const navigation = [
 export default function AdminLayout({ children }: AdminLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const location = useLocation();
+    const { dataUser } = useStore();
+    const navigate = useNavigate();
+    const handleLogout = async () => {
+        try {
+            await requestLogout();
+            toast.success('Đăng xuất thành công');
+            setTimeout(() => {
+                navigate('/');
+                window.location.reload();
+            }, 1000);
+        } catch (error) {
+            toast.error('Đăng xuất thất bại');
+        }
+    };
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -81,18 +108,37 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         <div className="flex items-center space-x-2">
                             <ShieldCheck className="w-5 h-5 text-red-600" />
                             <div className="text-sm">
-                                <span className="text-gray-500">Xin chào,</span>
-                                <span className="font-medium ml-1">Admin</span>
+                                <span className="text-gray-500">Xin chào, </span>
+                                <span className="font-medium ml-1">Admin </span>
+                                <span className="font-medium ml-1" >{dataUser.fullName}</span>
                             </div>
                         </div>
-                        <Button variant="outline" size="sm" asChild>
-                            <Link to="/">Trang chủ</Link>
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Avatar className="h-8 w-8 cursor-pointer">
+                                    <AvatarImage src={dataUser.avatarUrl} alt={dataUser.fullName} />
+                                    <AvatarFallback>{dataUser.fullName?.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <div className="px-2 py-1.5 text-sm font-medium">{dataUser.fullName || 'User'}</div>
+                                <DropdownMenuItem onClick={() => navigate('/admin/profile')}>
+                                    <User className="mr-2 h-4 w-4" />
+                                    <span>Thông tin tài khoản</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleLogout}>
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    <span>Đăng xuất</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 </div>
 
                 {/* Page content */}
-                <main className="p-6">{children}</main>
+                <main className="p-6">
+                    <Outlet />
+                </main>
             </div>
         </div>
     );

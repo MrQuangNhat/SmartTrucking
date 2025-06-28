@@ -288,6 +288,36 @@ export const requestGetTransportProviderAdmin = async () => {
     return res.data;
 };
 
+export const requestCheckProvider = async () => {
+    const res = await request.get('/api/check-provider');
+    return res.data;
+};
+
+export const requestCheckStaff = async () => {
+    const res = await request.get('/api/check-staff');
+    return res.data;
+};
+
+export const requestCheckAdmin = async () => {
+    const res = await request.get('/api/check-admin');
+    return res.data;
+};
+
+export const requestGetStatisticsDashboard = async () => {
+    const res = await request.get('/api/get-statistics-dashboard');
+    return res.data;
+};
+
+export const requestGetStatisticsStaff = async () => {
+    const res = await request.get('/api/get-statistics-staff');
+    return res.data;
+};
+
+export const requestGetStatisticsProvider = async () => {
+    const res = await request.get('/api/get-statistics-provider');
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

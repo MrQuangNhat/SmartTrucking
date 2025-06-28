@@ -191,47 +191,71 @@ class controllerShipmentRequests {
             }
 
             if (typePayment === 'momo') {
-                const partnerCode = 'MOMO';
-                const accessKey = 'F8BBA842ECF85';
-                const secretKey = 'K951B6PE1waDMi640xX08PD3vg6EkVlz';
-                const requestId = partnerCode + new Date().getTime();
-                const orderId = requestId;
-                const orderInfo = `${shipmentRequest._id} + ${typeOrder}`;
-                const redirectUrl = `http://localhost:3000/api/checkdata-momo`;
-                const ipnUrl = `http://localhost:3000/api/checkdata-momo`;
-                const amount = shipmentRequest.price;
-                const requestType = 'captureWallet';
-                const extraData = `${shipmentRequest.pickupAddress}`; // Include address in extraData
+                // const partnerCode = 'MOMO';
+                // const accessKey = 'F8BBA842ECF85';
+                // const secretKey = 'K951B6PE1waDMi640xX08PD3vg6EkVlz';
+                // const requestId = partnerCode + new Date().getTime();
+                // const orderId = requestId;
+                // const orderInfo = `${shipmentRequest._id} + ${typeOrder}`;
+                // const redirectUrl = `http://localhost:3000/api/checkdata-momo`;
+                // const ipnUrl = `http://localhost:3000/api/checkdata-momo`;
+                // const amount = shipmentRequest.price;
+                // const requestType = 'captureWallet';
+                // const extraData = `${shipmentRequest.pickupAddress}`; // Include address in extraData
 
-                const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
+                // const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
 
-                const signature = crypto.createHmac('sha256', secretKey).update(rawSignature).digest('hex');
+                // const signature = crypto.createHmac('sha256', secretKey).update(rawSignature).digest('hex');
 
-                const requestBody = {
-                    partnerCode,
-                    accessKey,
-                    requestId,
-                    amount,
-                    orderId,
-                    orderInfo,
-                    redirectUrl,
-                    ipnUrl,
-                    extraData,
-                    requestType,
-                    signature,
-                    lang: 'en',
-                };
+                // const requestBody = {
+                //     partnerCode,
+                //     accessKey,
+                //     requestId,
+                //     amount,
+                //     orderId,
+                //     orderInfo,
+                //     redirectUrl,
+                //     ipnUrl,
+                //     extraData,
+                //     requestType,
+                //     signature,
+                //     lang: 'en',
+                // };
 
-                const response = await axios.post('https://test-payment.momo.vn/v2/gateway/api/create', requestBody, {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                // const response = await axios.post('https://test-payment.momo.vn/v2/gateway/api/create', requestBody, {
+                //     headers: {
+                //         'Content-Type': 'application/json',
+                //     },
+                // });
+
+                const vnpay = new VNPay({
+                    tmnCode: 'DH2F13SW',
+                    secureSecret: 'NXZM3DWFR0LC4R5VBK85OJZS1UE9KI6F',
+                    vnpayHost: 'https://sandbox.vnpayment.vn',
+                    testMode: true, // tùy chọn
+                    hashAlgorithm: 'SHA512', // tùy chọn
+                    loggerFn: ignoreLogger, // tùy chọn
+                });
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const vnpayResponse = await vnpay.buildPaymentUrl({
+                    vnp_Amount: shipmentRequest.price, //
+                    vnp_IpAddr: '127.0.0.1', //
+                    vnp_TxnRef: `${shipmentRequest._id} + ${typeOrder}`,
+                    vnp_OrderInfo: `${shipmentRequest._id} + ${typeOrder}`,
+                    vnp_OrderType: ProductCode.Other,
+                    vnp_ReturnUrl: `http://localhost:3000/api/checkdata-momo`, //
+                    vnp_Locale: VnpLocale.VN, // 'vn' hoặc 'en'
+                    vnp_CreateDate: dateFormat(new Date()), // tùy chọn, mặc định là hiện tại
+                    vnp_ExpireDate: dateFormat(tomorrow), // tùy chọn
                 });
 
-                return new OK({
-                    message: 'Tạo đơn hàng thành công',
-                    metadata: response.data,
-                }).send(res);
+                new Created({ message: 'Tạo đơn hàng thành công', metadata: vnpayResponse }).send(res);
+
+                // return new OK({
+                //     message: 'Tạo đơn hàng thành công',
+                //     metadata: response.data,
+                // }).send(res);
             }
         } else if (typeOrder === 'lcl') {
             const shipmentRequest = await modelShipmentOrderLcl.findOne({
@@ -244,47 +268,72 @@ class controllerShipmentRequests {
             }
 
             if (typePayment === 'momo') {
-                const partnerCode = 'MOMO';
-                const accessKey = 'F8BBA842ECF85';
-                const secretKey = 'K951B6PE1waDMi640xX08PD3vg6EkVlz';
-                const requestId = partnerCode + new Date().getTime();
-                const orderId = requestId;
-                const orderInfo = `${shipmentRequest._id} + ${typeOrder}`;
-                const redirectUrl = `http://localhost:3000/api/checkdata-momo`;
-                const ipnUrl = `http://localhost:3000/api/checkdata-momo`;
-                const amount = shipmentRequest.price;
-                const requestType = 'captureWallet';
-                const extraData = `${shipmentRequest.pickupAddress}`; // Include address in extraData
+                //     const partnerCode = 'MOMO';
+                //     const accessKey = 'F8BBA842ECF85';
+                //     const secretKey = 'K951B6PE1waDMi640xX08PD3vg6EkVlz';
+                //     const requestId = partnerCode + new Date().getTime();
+                //     const orderId = requestId;
+                //     const orderInfo = `${shipmentRequest._id} + ${typeOrder}`;
+                //     const redirectUrl = `http://localhost:3000/api/checkdata-momo`;
+                //     const ipnUrl = `http://localhost:3000/api/checkdata-momo`;
+                //     const amount = shipmentRequest.price;
+                //     const requestType = 'captureWallet';
+                //     const extraData = `${shipmentRequest.pickupAddress}`; // Include address in extraData
 
-                const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
+                //     const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
 
-                const signature = crypto.createHmac('sha256', secretKey).update(rawSignature).digest('hex');
+                //     const signature = crypto.createHmac('sha256', secretKey).update(rawSignature).digest('hex');
 
-                const requestBody = {
-                    partnerCode,
-                    accessKey,
-                    requestId,
-                    amount,
-                    orderId,
-                    orderInfo,
-                    redirectUrl,
-                    ipnUrl,
-                    extraData,
-                    requestType,
-                    signature,
-                    lang: 'en',
-                };
+                //     const requestBody = {
+                //         partnerCode,
+                //         accessKey,
+                //         requestId,
+                //         amount,
+                //         orderId,
+                //         orderInfo,
+                //         redirectUrl,
+                //         ipnUrl,
+                //         extraData,
+                //         requestType,
+                //         signature,
+                //         lang: 'en',
+                //     };
 
-                const response = await axios.post('https://test-payment.momo.vn/v2/gateway/api/create', requestBody, {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                //     const response = await axios.post('https://test-payment.momo.vn/v2/gateway/api/create', requestBody, {
+                //         headers: {
+                //             'Content-Type': 'application/json',
+                //         },
+                //     });
+
+                //     return new OK({
+                //         message: 'Tạo đơn hàng thành công',
+                //         metadata: response.data,
+                //     }).send(res);
+                // }
+
+                const vnpay = new VNPay({
+                    tmnCode: 'DH2F13SW',
+                    secureSecret: '7VJPG70RGPOWFO47VSBT29WPDYND0EJG',
+                    vnpayHost: 'https://sandbox.vnpayment.vn',
+                    testMode: true, // tùy chọn
+                    hashAlgorithm: 'SHA512', // tùy chọn
+                    loggerFn: ignoreLogger, // tùy chọn
+                });
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const vnpayResponse = await vnpay.buildPaymentUrl({
+                    vnp_Amount: shipmentRequest.price, //
+                    vnp_IpAddr: '127.0.0.1', //
+                    vnp_TxnRef: `${shipmentRequest._id} + ${typeOrder}`,
+                    vnp_OrderInfo: `${shipmentRequest._id} + ${typeOrder}`,
+                    vnp_OrderType: ProductCode.Other,
+                    vnp_ReturnUrl: `http://localhost:3000/api/checkdata-momo`, //
+                    vnp_Locale: VnpLocale.VN, // 'vn' hoặc 'en'
+                    vnp_CreateDate: dateFormat(new Date()), // tùy chọn, mặc định là hiện tại
+                    vnp_ExpireDate: dateFormat(tomorrow), // tùy chọn
                 });
 
-                return new OK({
-                    message: 'Tạo đơn hàng thành công',
-                    metadata: response.data,
-                }).send(res);
+                new Created({ message: 'Tạo đơn hàng thành công', metadata: vnpayResponse }).send(res);
             }
         }
 
@@ -316,9 +365,30 @@ class controllerShipmentRequests {
     };
 
     async checkDataMomo(req, res) {
-        const { orderInfo } = req.query;
+        // const { orderInfo } = req.query;
 
-        const str = orderInfo;
+        // const str = orderInfo;
+        // const [id, suffix] = str.split(' + ');
+
+        // if (suffix === 'fcl') {
+        //     const shipmentRequest = await modelShipmentRequest.findOne({ _id: id });
+        //     shipmentRequest.paymentsStatus = 'paid';
+        //     shipmentRequest.status = 'confirmed';
+        //     await shipmentRequest.save();
+        // } else if (suffix === 'lcl') {
+        //     const shipmentRequest = await modelShipmentOrderLcl.findOne({ _id: id });
+        //     shipmentRequest.paymentStatus = 'paid';
+        //     shipmentRequest.status = 'confirmed';
+        //     await shipmentRequest.save();
+        // }
+
+        // return new OK({
+        //     message: 'Thanh toán thành công',
+        //     metadata: 'Thanh toán thành công',
+        // }).send(res);
+        const { vnp_OrderInfo } = req.query;
+
+        const str = vnp_OrderInfo;
         const [id, suffix] = str.split(' + ');
 
         if (suffix === 'fcl') {
@@ -568,7 +638,7 @@ class controllerShipmentRequests {
                 if (!acc[order.transportProviderId]) {
                     acc[order.transportProviderId] = { total: 0, count: 0 };
                 }
-                acc[order.transportProviderId].total += order.rating;
+                acc[order.transportProviderId].total += order.rating || 0;
                 acc[order.transportProviderId].count += 1;
                 return acc;
             }, {});
@@ -612,7 +682,7 @@ class controllerShipmentRequests {
                             pickupAddress,
                             dropoffAddress,
                             distance: distance.toFixed(2),
-                            rating: rating.toFixed(1),
+                            rating: Number(rating.toFixed(1)) || 0,
                         };
                     }
                 }),

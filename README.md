@@ -31,4 +31,10 @@ npm run dev
 cd client
 npm run dev
 
+
+# Kết nối DB
+sử dụng MongoDB Compass
+tạo mới Connection
+nhập URI = "mongodb+srv://darzelquangnhat:fGjrD1ORjw7kAbxB@cluster0.mnopodc.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
+
 ```

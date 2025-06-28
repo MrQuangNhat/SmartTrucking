@@ -1,5 +1,10 @@
 const modelUser = require('../models/users.model');
 const modelApiKey = require('../models/apiKey.model');
+const modelAdminRoutePrices = require('../models/adminRoutePrices.model');
+const modelShipmentRequest = require('../models/shipmentRequests.model');
+const modelTransportProviders = require('../models/transportProviders.model');
+const modelShipmentOrderLcl = require('../models/shipmentOrderLcl.model');
+const modelVehicle = require('../models/vehicles.model');
 
 const { Created, OK } = require('../core/success.response');
 const { BadRequestError } = require('../core/error.response');
@@ -185,6 +190,131 @@ class controllerUsers {
         const { id } = req.body;
         await modelUser.findByIdAndDelete(id);
         new OK({ message: 'Xóa người dùng thành công' }).send(res);
+    }
+
+    async getStatisticsDashboard(req, res) {
+        const users = await modelUser.find({});
+        const providers = await modelTransportProviders.find({});
+        const orders = await modelShipmentRequest.find({});
+        const prices = await modelAdminRoutePrices.find({});
+        const providerActive = await modelTransportProviders.find({ status: 'active' });
+        const providerInactive = await modelTransportProviders.find({ status: 'inactive' });
+        const staffActive = await modelUser.find({ role: 'staff' });
+        const findOrdersToday = await modelShipmentRequest.find({
+            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 1)) },
+        });
+        const findOrdersLclToday = await modelShipmentOrderLcl.find({
+            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 1)) },
+        });
+
+        const totalPriceInMonth = await modelShipmentRequest.aggregate([
+            { $match: { createdAt: { $gte: new Date(new Date().setMonth(new Date().getMonth() - 1)) } } },
+            {
+                $group: {
+                    _id: null,
+                    totalPrice: { $sum: '$price' },
+                },
+            },
+        ]);
+        const totalPriceInMonthLcl = await modelShipmentOrderLcl.aggregate([
+            { $match: { createdAt: { $gte: new Date(new Date().setMonth(new Date().getMonth() - 1)) } } },
+            {
+                $group: {
+                    _id: null,
+                    totalPrice: { $sum: '$price' },
+                },
+            },
+        ]);
+
+        const totalPriceInMonth1 = totalPriceInMonth[0]?.totalPrice || 0 + totalPriceInMonthLcl[0]?.totalPrice || 0;
+
+        const data = {
+            users: users.length,
+            providers: providers.length,
+            orders: orders.length,
+            prices: prices.length,
+            totalOrder: findOrdersToday.length + findOrdersLclToday.length,
+            totalPriceInMonth: totalPriceInMonth1,
+            providerActive: providerActive.length,
+            staffActive: staffActive.length,
+            providerInactive: providerInactive.length,
+        };
+        new OK({ message: 'Lấy thống kê thành công', metadata: data }).send(res);
+    }
+
+    async getStatisticsStaff(req, res) {
+        const findOrderInActive = await modelShipmentRequest.find({
+            status: 'pending',
+        });
+        const findOrderInActiveLcl = await modelShipmentOrderLcl.find({
+            status: 'pending',
+        });
+
+        const findOrderActive = await modelShipmentRequest.find({
+            status: 'confirmed',
+        });
+
+        const findOrderLcltoFcl = await modelShipmentRequest.find({
+            detailOrder: { $not: { $size: 0 } },
+        });
+
+        const findOrderCompletedToday = await modelShipmentRequest.find({
+            status: 'completed',
+            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 1)) },
+        });
+
+        const findOrderCompletedWeek = await modelShipmentRequest.find({
+            status: 'completed',
+            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 7)) },
+        });
+
+        new OK({
+            message: 'Lấy thống kê thành công',
+            metadata: {
+                findOrderInActive,
+                findOrderInActiveLcl,
+                findOrderActive,
+                findOrderLcltoFcl,
+                findOrderCompletedToday,
+                findOrderCompletedWeek,
+            },
+        }).send(res);
+    }
+
+    async getStatisticsProvider(req, res) {
+        const { id } = req.user;
+        const findProvider = await modelTransportProviders.findOne({ contactUserId: id });
+
+        const findAllVehicle = await modelVehicle.find({ providerId: findProvider._id });
+        const findOrderToday = await modelShipmentRequest.find({
+            transportProviderId: findProvider._id,
+            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 1)) },
+        });
+
+        const findVehicleInActive = await modelVehicle.find({
+            providerId: findProvider._id,
+            status: 'active',
+        });
+
+        const findOrderInActive = await modelShipmentRequest.find({
+            transportProviderId: findProvider._id,
+            status: 'pending',
+        });
+
+        const findOrder = await modelShipmentRequest.find({
+            transportProviderId: findProvider._id,
+        });
+
+        new OK({
+            message: 'Lấy thống kê thành công',
+            metadata: {
+                findAllVehicle,
+                findOrderToday,
+                findVehicleInActive,
+                findOrderInActive,
+                findOrder,
+            },
+        }).send(res);
     }
 }
 

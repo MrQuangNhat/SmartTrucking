@@ -10,6 +10,10 @@ class controllerVehicles {
 
         const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
 
+        if (!transportProvider) {
+            throw new BadRequestError('Vui lòng cập nhật thông tin vận tải trước khi tạo xe');
+        }
+
         const {
             plateNumber,
             driverName,
@@ -35,7 +39,7 @@ class controllerVehicles {
             vehicleType,
             maxLoadKg,
             canLiftContainer,
-            providerId: transportProvider._id,
+            providerId: transportProvider?._id,
             currentLocation,
             notes,
             containerType,
@@ -53,6 +57,8 @@ class controllerVehicles {
         const { id } = req.user;
 
         const transportProvider = await modelTransportProvider.findOne({ contactUserId: id });
+
+        console.log(id);
 
         const data = await modelVehicle.find({ providerId: transportProvider._id });
         return new OK({

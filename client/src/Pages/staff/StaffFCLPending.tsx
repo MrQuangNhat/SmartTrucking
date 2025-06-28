@@ -114,7 +114,6 @@ const StaffFCLPending = () => {
     };
 
     return (
-        <StaffLayout>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-3xl font-bold text-foreground">Đơn FCL chờ xử lý</h1>
@@ -356,7 +355,7 @@ const StaffFCLPending = () => {
                     </CardContent>
                 </Card>
             </div>
-        </StaffLayout>
+
     );
 };
 
