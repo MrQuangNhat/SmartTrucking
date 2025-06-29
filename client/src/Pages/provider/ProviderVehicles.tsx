@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Edit, Trash, Truck } from 'lucide-react';
 import { requestAddVehicle, requestDeleteVehicle, requestGetAllVehicles, requestUpdateVehicle } from '@/config/request';
+import { useStore } from '@/hooks/useStore';
 
 export default function ProviderVehicles() {
     const { toast } = useToast();
@@ -31,6 +32,8 @@ export default function ProviderVehicles() {
         currentLocation: '',
         id: '',
     });
+
+    const { dataCity } = useStore();
 
     const resetForm = () => {
         setFormData({
@@ -181,12 +184,21 @@ export default function ProviderVehicles() {
 
                                 <div className="space-y-2">
                                     <Label htmlFor="currentLocation">Vị trí hiện tại *</Label>
-                                    <Input
-                                        id="currentLocation"
+                                    <Select
                                         value={formData.currentLocation}
-                                        onChange={(e) => setFormData({ ...formData, currentLocation: e.target.value })}
-                                        required
-                                    />
+                                        onValueChange={(value) => setFormData({ ...formData, currentLocation: value })}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Chọn vị trí hiện tại" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {dataCity.map((city) => (
+                                                <SelectItem key={city.id} value={city.name}>
+                                                    {city.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
 

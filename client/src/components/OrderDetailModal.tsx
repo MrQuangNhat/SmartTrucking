@@ -113,38 +113,47 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                             </div>
 
                             <Separator />
-
-                            <div className="flex items-center space-x-2">
-                                <MapPin className="h-5 w-5 text-muted-foreground" />
-                                <span className="text-lg">
-                                    {order.pickupAddress} → {order.dropoffAddress}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
+                            {!order.transportProviderId ? (
                                 <div>
-                                    <span className="text-muted-foreground">Container:</span>
-                                    <p className="font-medium">
-                                        {order.containerSize} - {order.containerType}
-                                    </p>
+                                    <span className="text-muted-foreground">Chưa có nhà vận tải</span>
                                 </div>
-                                <div>
-                                    <span className="text-muted-foreground">Nhà vận tải:</span>
-                                    <p className="font-medium">{order.transportProvider?.name}</p>
-                                </div>
-                            </div>
+                            ) : (
+                                <>
+                                    <div className="flex items-center space-x-2">
+                                        <MapPin className="h-5 w-5 text-muted-foreground" />
+                                        <span className="text-lg">
+                                            {order.pickupAddress} → {order.dropoffAddress}
+                                        </span>
+                                    </div>
 
-                            <div className="text-right">
-                                <span className="text-muted-foreground">Giá cước:</span>
-                                <p className="text-2xl font-bold text-primary">
-                                    {order.price.toLocaleString('vi-VN') + ' VNĐ'}
-                                </p>
-                            </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <span className="text-muted-foreground">Container:</span>
+                                            <p className="font-medium">
+                                                {order.containerSize} - {order.containerType}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <span className="text-muted-foreground">Nhà vận tải:</span>
+                                            <p className="font-medium">{order.transportProvider?.name}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="text-right">
+                                        <span className="text-muted-foreground">Giá cước:</span>
+                                        <p className="text-2xl font-bold text-primary">
+                                            {typeof order?.price === 'number'
+                                                ? order.price.toLocaleString('vi-VN') + ' VNĐ'
+                                                : 'Chưa có giá cước'}
+                                        </p>
+                                    </div>
+                                </>
+                            )}
                         </CardContent>
                     </Card>
 
                     {/* Payment Info for pending payment orders */}
-                    {(order.paymentStatus || order.paymentsStatus) === 'pending' && (
+                    {(order.paymentStatus || order.paymentsStatus) === 'pending' && order.transportProviderId && (
                         <Button onClick={() => handlePaymentClick(order._id)} className="w-full">
                             Thanh toán ngay
                         </Button>
