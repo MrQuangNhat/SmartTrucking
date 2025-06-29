@@ -318,6 +318,11 @@ export const requestGetStatisticsProvider = async () => {
     return res.data;
 };
 
+export const requestGetOrderById = async (data: any) => {
+    const res = await request.get('/api/get-order-by-id', { params: data });
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

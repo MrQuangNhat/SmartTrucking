@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate  } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Truck, Users, LogOut, Package, User, Menu, X, Calendar, List } from 'lucide-react';
@@ -107,7 +107,7 @@ export default function ProviderLayout({ children }: ProviderLayoutProps) {
                         <div className="text-sm">
                             <span className="text-gray-500">Xin chào,</span>
                             <span className="font-medium ml-1">Provider </span>
-                            <span className="font-medium ml-1" >{dataUser.fullName}</span>
+                            <span className="font-medium ml-1">{dataUser.fullName}</span>
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

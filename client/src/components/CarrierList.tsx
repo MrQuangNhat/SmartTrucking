@@ -67,6 +67,7 @@ const CarrierList = ({ formData, onCarrierSelect, selectedCarrier, transportProv
 
         const res = await requestCreateShipmentRequest(data);
         message.success(res.message);
+        navigate(`/payment-success/fcl/${res.metadata._id}`);
     };
 
     return (

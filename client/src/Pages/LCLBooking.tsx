@@ -20,8 +20,13 @@ const LCLBooking = () => {
     const navigate = useNavigate();
 
     const handleFormSubmit = async (data: LCLBookingFormData) => {
-        const res = await requestCreateShipmentRequest(data);
-        message.success(res.message);
+        try {
+            const res = await requestCreateShipmentRequest(data);
+            message.success(res.message);
+            navigate(`/payment-success/lcl/${res.metadata._id}`);
+        } catch (error) {
+            message.error(error.response.data.message);
+        }
     };
 
     return (

@@ -189,280 +189,370 @@ export default function ProviderOrders() {
     };
 
     return (
-            <div className="space-y-6">
-                <div>
-                    <h1 className="text-3xl font-bold text-foreground">Quản lý đơn hàng</h1>
-                    <p className="text-muted-foreground">Theo dõi và quản lý các đơn vận chuyển</p>
-                </div>
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-3xl font-bold text-foreground">Quản lý đơn hàng</h1>
+                <p className="text-muted-foreground">Theo dõi và quản lý các đơn vận chuyển</p>
+            </div>
 
-                <Tabs defaultValue="pending" className="space-y-4">
-                    <TabsList className="grid w-full grid-cols-4">
-                        <TabsTrigger value="pending">Chờ xác nhận ({getOrdersByStatus('pending').length})</TabsTrigger>
-                        <TabsTrigger value="pendingPayment">
-                            Chờ thanh toán ({getOrdersByStatusPayment('pendingPayment').length})
-                        </TabsTrigger>
-                        <TabsTrigger value="inProgress">
-                            Đang vận chuyển ({getOrdersByStatus('inProgress').length})
-                        </TabsTrigger>
-                        <TabsTrigger value="completed">
-                            Hoàn thành ({getOrdersByStatus('completed').length})
-                        </TabsTrigger>
-                    </TabsList>
+            <Tabs defaultValue="pending" className="space-y-4">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="pending">Chờ xác nhận ({getOrdersByStatus('pending').length})</TabsTrigger>
+                    <TabsTrigger value="pendingPayment">
+                        Chờ thanh toán ({getOrdersByStatusPayment('pendingPayment').length})
+                    </TabsTrigger>
+                    <TabsTrigger value="inProgress">
+                        Đang vận chuyển ({getOrdersByStatus('inProgress').length})
+                    </TabsTrigger>
+                    <TabsTrigger value="completed">Hoàn thành ({getOrdersByStatus('completed').length})</TabsTrigger>
+                </TabsList>
 
-                    {['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed'].map((status) => (
-                        <TabsContent key={status} value={status}>
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>
-                                        {status === 'pending' && 'Đơn hàng chờ xác nhận'}
-                                        {status === 'pendingPayment' && 'Đơn hàng chờ thanh toán'}
-                                        {status === 'confirmed' && 'Đơn hàng đã xác nhận'}
-                                        {status === 'inProgress' && 'Đơn hàng đang vận chuyển'}
-                                        {status === 'completed' && 'Đơn hàng đã hoàn thành'}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-4">
-                                        {(status === 'pendingPayment'
-                                            ? getOrdersByStatusPayment(status)
-                                            : getOrdersByStatus(status)
-                                        ).map((order: any) => (
-                                            <div
-                                                key={order._id}
-                                                className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                                            >
-                                                <div className="flex items-center justify-between mb-4">
-                                                    <div>
-                                                        <h3 className="font-semibold text-lg">{order._id}</h3>
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {order.pickupAddress} → {order.dropoffAddress}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        {getStatusBadge(order.status)}
-                                                        <Button size="sm" onClick={() => handleViewOrder(order)}>
-                                                            Xem chi tiết
-                                                        </Button>
-                                                        {order.status !== 'pending' &&
-                                                            order.status !== 'completed' &&
-                                                            order.status !== 'pendingPayment' &&
-                                                            order.status !== 'confirmed' && (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    onClick={() =>
-                                                                        handleUpdateStatus(order, 'completed')
-                                                                    }
-                                                                >
-                                                                    Hoàn thành đơn
-                                                                </Button>
-                                                            )}
-                                                        {order.status === 'confirmed' && (
+                {['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed'].map((status) => (
+                    <TabsContent key={status} value={status}>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    {status === 'pending' && 'Đơn hàng chờ xác nhận'}
+                                    {status === 'pendingPayment' && 'Đơn hàng chờ thanh toán'}
+                                    {status === 'confirmed' && 'Đơn hàng đã xác nhận'}
+                                    {status === 'inProgress' && 'Đơn hàng đang vận chuyển'}
+                                    {status === 'completed' && 'Đơn hàng đã hoàn thành'}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    {(status === 'pendingPayment'
+                                        ? getOrdersByStatusPayment(status)
+                                        : getOrdersByStatus(status)
+                                    ).map((order: any) => (
+                                        <div
+                                            key={order._id}
+                                            className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                                        >
+                                            <div className="flex items-center justify-between mb-4">
+                                                <div>
+                                                    <h3 className="font-semibold text-lg">{order._id}</h3>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {order.pickupAddress} → {order.dropoffAddress}
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    {getStatusBadge(order.status)}
+                                                    <Button size="sm" onClick={() => handleViewOrder(order)}>
+                                                        Xem chi tiết
+                                                    </Button>
+                                                    {order.status !== 'pending' &&
+                                                        order.status !== 'completed' &&
+                                                        order.status !== 'pendingPayment' &&
+                                                        order.status !== 'confirmed' && (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline"
-                                                                onClick={() => handleUpdateStatus(order, 'inProgress')}
+                                                                onClick={() => handleUpdateStatus(order, 'completed')}
                                                             >
-                                                                Bắt đầu vận chuyển
+                                                                Hoàn thành đơn
                                                             </Button>
                                                         )}
-                                                    </div>
-                                                </div>
-                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                                    <div>
-                                                        <p className="text-muted-foreground">Container</p>
-                                                        <p className="font-medium">{order.containerType}</p>
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-muted-foreground">Giá</p>
-                                                        <p className="font-medium">
-                                                            {order?.price?.toLocaleString()} VNĐ
-                                                        </p>
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-muted-foreground">Ngày tạo</p>
-                                                        <p className="font-medium">
-                                                            {dayjs(order.createdAt).format('DD/MM/YYYY')}
-                                                        </p>
-                                                    </div>
+                                                    {order.status === 'confirmed' && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => handleUpdateStatus(order, 'inProgress')}
+                                                        >
+                                                            Bắt đầu vận chuyển
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             </div>
-                                        ))}
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                                <div>
+                                                    <p className="text-muted-foreground">Container</p>
+                                                    <p className="font-medium">{order.containerType}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-muted-foreground">Giá</p>
+                                                    <p className="font-medium">{order?.price?.toLocaleString()} VNĐ</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-muted-foreground">Ngày tạo</p>
+                                                    <p className="font-medium">
+                                                        {dayjs(order.createdAt).format('DD/MM/YYYY')}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
 
-                                        {(status === 'pendingPayment'
-                                            ? getOrdersByStatusPayment(status)
-                                            : getOrdersByStatus(status)
-                                        ).length === 0 && (
-                                            <p className="text-center text-muted-foreground py-8">
-                                                Không có đơn hàng nào
-                                            </p>
-                                        )}
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    ))}
-                </Tabs>
-
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                        <DialogHeader>
-                            <DialogTitle>Chi tiết đơn hàng {selectedOrder?.id}</DialogTitle>
-                        </DialogHeader>
-
-                        {selectedOrder && (
-                            <div className="space-y-6">
-                                <div className="grid grid-cols-2 gap-6">
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle>Thông tin đơn hàng</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Từ</p>
-                                                <p className="font-medium">{selectedOrder.pickupAddress}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Đến</p>
-                                                <p className="font-medium">{selectedOrder.dropoffAddress}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Loại container</p>
-                                                <p className="font-medium">{selectedOrder.containerType}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Kích thước</p>
-                                                <p className="font-medium">{selectedOrder.containerSize}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Giá</p>
-                                                <p className="font-medium">
-                                                    {selectedOrder.price.toLocaleString()} VNĐ
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Trạng thái</p>
-                                                {getStatusBadge(selectedOrder.status)}
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle>Thông tin khách hàng</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Tên công ty</p>
-                                                <p className="font-medium">{selectedOrder.transportProvider.name}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Mã số thuế</p>
-                                                <p className="font-medium">{selectedOrder.transportProvider.taxCode}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-muted-foreground">Địa chỉ</p>
-                                                <p className="font-medium">{selectedOrder.transportProvider.address}</p>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
+                                    {(status === 'pendingPayment'
+                                        ? getOrdersByStatusPayment(status)
+                                        : getOrdersByStatus(status)
+                                    ).length === 0 && (
+                                        <p className="text-center text-muted-foreground py-8">Không có đơn hàng nào</p>
+                                    )}
                                 </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                ))}
+            </Tabs>
 
-                                {selectedOrder.vehicle && (
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle>Thông tin xe</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                            <div className="grid grid-cols-3 gap-4">
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Chi tiết đơn hàng {selectedOrder?._id}</DialogTitle>
+                    </DialogHeader>
+
+                    {selectedOrder && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-2 gap-6">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Thông tin đơn hàng</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Từ</p>
+                                            <p className="font-medium">{selectedOrder.pickupAddress}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Đến</p>
+                                            <p className="font-medium">{selectedOrder.dropoffAddress}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Loại container</p>
+                                            <p className="font-medium">{selectedOrder.containerType}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Kích thước</p>
+                                            <p className="font-medium">{selectedOrder.containerSize}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Giá</p>
+                                            <p className="font-medium">{selectedOrder.price?.toLocaleString()} VNĐ</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Trạng thái</p>
+                                            {getStatusBadge(selectedOrder.status)}
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Loại vận chuyển</p>
+                                            <Badge>{selectedOrder.detailOrder?.length > 0 ? 'LCL' : 'FCL'}</Badge>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Thông tin nhà vận chuyển</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Tên công ty</p>
+                                            <p className="font-medium">{selectedOrder.transportProvider?.name}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Mã số thuế</p>
+                                            <p className="font-medium">{selectedOrder.transportProvider?.taxCode}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-muted-foreground">Địa chỉ</p>
+                                            <p className="font-medium">{selectedOrder.transportProvider?.address}</p>
+                                        </div>
+                                    </CardContent>
+                                    {selectedOrder.user && (
+                                        <>
+                                            <CardHeader>
+                                                <CardTitle>Thông tin khách hàng</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="space-y-3">
                                                 <div>
-                                                    <p className="text-sm text-muted-foreground">Biển số</p>
-                                                    <p className="font-medium">{selectedOrder.vehicle.licensePlate}</p>
+                                                    <p className="text-sm text-muted-foreground">Tên khách hàng</p>
+                                                    <p className="font-medium">{selectedOrder.user?.fullName}</p>
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm text-muted-foreground">Tài xế</p>
-                                                    <p className="font-medium">{selectedOrder.vehicle.driverName}</p>
+                                                    <p className="text-sm text-muted-foreground">Email</p>
+                                                    <p className="font-medium">{selectedOrder.user?.email}</p>
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm text-muted-foreground">SĐT tài xế</p>
-                                                    <p className="font-medium">{selectedOrder.vehicle.driverPhone}</p>
+                                                    <p className="text-sm text-muted-foreground">Số điện thoại</p>
+                                                    <p className="font-medium">{selectedOrder.user?.phone}</p>
                                                 </div>
+                                            </CardContent>
+                                        </>
+                                    )}
+                                </Card>
+                            </div>
+
+                            {selectedOrder.vehicle && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Thông tin xe</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        <div className="grid grid-cols-3 gap-4">
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Biển số</p>
+                                                <p className="font-medium">{selectedOrder.vehicle.licensePlate}</p>
                                             </div>
-                                        </CardContent>
-                                    </Card>
-                                )}
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Tài xế</p>
+                                                <p className="font-medium">{selectedOrder.vehicle.driverName}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">SĐT tài xế</p>
+                                                <p className="font-medium">{selectedOrder.vehicle.driverPhone}</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
 
-                                {selectedOrder.status === 'pending' && !selectedOrder.vehicle && (
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle>Chọn xe để thực hiện đơn hàng</CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <div className="space-y-4">
-                                                {vehicles.map((vehicle) => (
-                                                    <div
-                                                        key={vehicle._id}
-                                                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                                                            selectedVehicle === vehicle._id
-                                                                ? 'border-blue-500 bg-blue-50'
-                                                                : 'hover:bg-gray-50'
-                                                        }`}
-                                                        onClick={() => setSelectedVehicle(vehicle._id)}
-                                                    >
-                                                        <div className="flex items-center justify-between">
-                                                            <div>
-                                                                <h4 className="font-medium">{vehicle.plateNumber}</h4>
-                                                                <p className="text-sm text-muted-foreground">
-                                                                    {vehicle.driverName} - {vehicle.driverPhone}
-                                                                </p>
-                                                                <p className="text-sm text-muted-foreground">
-                                                                    {vehicle.containerType} - Vị trí:{' '}
-                                                                    {vehicle.currentLocation}
-                                                                </p>
-                                                            </div>
-                                                            <input
-                                                                type="radio"
-                                                                checked={selectedVehicle === vehicle._id}
-                                                                onChange={() => setSelectedVehicle(vehicle._id)}
-                                                                className="w-4 h-4"
-                                                            />
+                            {selectedOrder.detailOrder?.length > 0 && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Chi tiết đơn LCL</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="space-y-4">
+                                            {selectedOrder.detailOrder[0]?.user && (
+                                                <div className="border-b pb-4 mb-4">
+                                                    <h3 className="font-semibold mb-2">Thông tin người đặt</h3>
+                                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Họ tên</p>
+                                                            <p className="font-medium">
+                                                                {selectedOrder.detailOrder[0].user.fullName}
+                                                            </p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Email</p>
+                                                            <p className="font-medium">
+                                                                {selectedOrder.detailOrder[0].user.email}
+                                                            </p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Số điện thoại
+                                                            </p>
+                                                            <p className="font-medium">
+                                                                {selectedOrder.detailOrder[0].user.phone || 'N/A'}
+                                                            </p>
                                                         </div>
                                                     </div>
-                                                ))}
+                                                </div>
+                                            )}
 
-                                                {vehicles.length === 0 && (
-                                                    <p className="text-center text-muted-foreground py-4">
-                                                        Không có xe phù hợp
-                                                    </p>
-                                                )}
+                                            {selectedOrder.detailOrder.map((item: any, index: number) => (
+                                                <div key={item._id || index} className="border rounded-lg p-4">
+                                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Loại hàng</p>
+                                                            <p className="font-medium">{item.goodType}</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Kích thước GP
+                                                            </p>
+                                                            <p className="font-medium">{item.gpOrder}</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Kích thước</p>
+                                                            <p className="font-medium">
+                                                                {item.length}x{item.width} cm
+                                                            </p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Cân nặng</p>
+                                                            <p className="font-medium">{item.weight} kg</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Giá</p>
+                                                            <p className="font-medium">
+                                                                {item.price?.toLocaleString()} VNĐ
+                                                            </p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm text-muted-foreground">Trạng thái</p>
+                                                            {getStatusBadge(item.status)}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
 
-                                                {selectedVehicle && (
-                                                    <Button onClick={handleConfirmOrder} className="w-full">
-                                                        Xác nhận đơn hàng
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                )}
+                            {selectedOrder.status === 'pending' && !selectedOrder.vehicle && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Chọn xe để thực hiện đơn hàng</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="space-y-4">
+                                            {vehicles.map((vehicle) => (
+                                                <div
+                                                    key={vehicle._id}
+                                                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
+                                                        selectedVehicle === vehicle._id
+                                                            ? 'border-blue-500 bg-blue-50'
+                                                            : 'hover:bg-gray-50'
+                                                    }`}
+                                                    onClick={() => setSelectedVehicle(vehicle._id)}
+                                                >
+                                                    <div className="flex items-center justify-between">
+                                                        <div>
+                                                            <h4 className="font-medium">{vehicle.plateNumber}</h4>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                {vehicle.driverName} - {vehicle.driverPhone}
+                                                            </p>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                {vehicle.containerType} - Vị trí:{' '}
+                                                                {vehicle.currentLocation}
+                                                            </p>
+                                                        </div>
+                                                        <input
+                                                            type="radio"
+                                                            checked={selectedVehicle === vehicle._id}
+                                                            onChange={() => setSelectedVehicle(vehicle._id)}
+                                                            className="w-4 h-4"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
 
-                                {selectedOrder.status === 'inProgress' && (
-                                    <div className="flex justify-end space-x-2">
-                                        <Button
-                                            onClick={() => {
-                                                handleUpdateStatus(selectedOrder, 'completed');
-                                                setIsDialogOpen(false);
-                                            }}
-                                        >
-                                            Đánh dấu hoàn thành
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </DialogContent>
-                </Dialog>
-            </div>
+                                            {vehicles.length === 0 && (
+                                                <p className="text-center text-muted-foreground py-4">
+                                                    Không có xe phù hợp
+                                                </p>
+                                            )}
 
+                                            {selectedVehicle && (
+                                                <Button onClick={handleConfirmOrder} className="w-full">
+                                                    Xác nhận đơn hàng
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {selectedOrder.status === 'inProgress' && (
+                                <div className="flex justify-end space-x-2">
+                                    <Button
+                                        onClick={() => {
+                                            handleUpdateStatus(selectedOrder, 'completed');
+                                            setIsDialogOpen(false);
+                                        }}
+                                    >
+                                        Đánh dấu hoàn thành
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+        </div>
     );
 }

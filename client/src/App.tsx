@@ -34,6 +34,7 @@ import OperatorProfile from './Pages/OperatorProfile';
 import AdminLayout from './components/admin/AdminLayout';
 import ProviderLayout from './components/provider/ProviderLayout';
 import StaffLayout from './components/staff/StaffLayout';
+import PaymentSuccess from './Pages/PaymentSuccess';
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,7 @@ const App = () => (
                         <Route path="/register" element={<Regsiter />} />
                         <Route path="/login" element={<LoginUser />} />
                         <Route path="/no-login" element={<NoLogin />} />
+                        <Route path="/payment-success/:type/:id" element={<PaymentSuccess />} />
                         //// provider route
                         <Route path="/provider" element={<ProviderLayout children={''} />}>
                             <Route index element={<ProviderDashboard />} /> {/* Trang mặc định /provider */}
@@ -81,7 +83,6 @@ const App = () => (
                             <Route path="providers" element={<AdminProvider />} />
                             <Route path="profile" element={<OperatorProfile />} />
                         </Route>
-
                         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                         <Route path="*" element={<NotFound />} />
                     </Routes>

@@ -719,10 +719,10 @@ class controllerShipmentRequests {
     }
 
     async updateProviderInOrderFCLNew(req, res) {
-        const { id, transportProvider, detailOrder, totalPrice } = req.body;
+        const { id, transportProvider, detailOrder, totalPrice, userId } = req.body;
         const order = await modelShipmentRequest.findOneAndUpdate(
             { _id: id },
-            { detailOrder, transportProviderId: transportProvider, price: totalPrice },
+            { detailOrder, transportProviderId: transportProvider, price: totalPrice, userId },
         );
         await Promise.all(
             detailOrder.map(async (item) => {
@@ -781,6 +781,8 @@ class controllerShipmentRequests {
         const data = await Promise.all(
             findOrder.map(async (item) => {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
+                const user = await modelUser.findOne({ _id: item.userId });
+
                 const findOrderLcl = await modelShipmentOrderLcl.find({
                     _id: { $in: item.detailOrder.map((item) => item.orderId) },
                 });
@@ -813,6 +815,7 @@ class controllerShipmentRequests {
                 return {
                     ...item._doc,
                     transportProvider,
+                    user,
                     detailOrder: data,
                 };
             }),
@@ -963,6 +966,26 @@ class controllerShipmentRequests {
             message: 'Lấy danh sách đơn hàng thành công',
             metadata: data,
         }).send(res);
+    }
+
+    async getOrderById(req, res) {
+        const { type, idOrder } = req.query;
+        const { id } = req.user;
+
+        if (type === 'lcl') {
+            const order = await modelShipmentOrderLcl.findOne({ _id: idOrder, userId: id });
+            new OK({
+                message: 'Lấy đơn hàng thành công',
+                metadata: order,
+            }).send(res);
+        }
+        if (type === 'fcl') {
+            const order = await modelShipmentRequest.findOne({ _id: idOrder, userId: id });
+            new OK({
+                message: 'Lấy đơn hàng thành công',
+                metadata: order,
+            }).send(res);
+        }
     }
 }
 

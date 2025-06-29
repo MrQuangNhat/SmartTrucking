@@ -47,6 +47,7 @@ function route(app) {
     app.get('/api/get-order-by-user', shipmentRequestsRoutes);
     app.post('/api/shipmentRequests/cancel-order-fcl', shipmentRequestsRoutes);
     app.get('/api/get-order-admin', shipmentRequestsRoutes);
+    app.get('/api/get-order-by-id', shipmentRequestsRoutes);
 
     ///// transport prodiver
     app.post('/api/create-transport-provider', transportProvidersRoutes);

@@ -78,4 +78,6 @@ router.post(
 
 router.get('/api/get-order-admin', asyncHandler(controllerShipmentRequests.getOrderAdmin));
 
+router.get('/api/get-order-by-id', authUser, asyncHandler(controllerShipmentRequests.getOrderById));
+
 module.exports = router;
