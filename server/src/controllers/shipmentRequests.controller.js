@@ -100,7 +100,7 @@ class controllerShipmentRequests {
                 length,
                 width,
                 goodType,
-                gpOrder: (width * length * weight) / 10000,
+                gpOrder: width * length * weight * 1e-6,
             });
             return new Created({
                 message: 'Tạo đơn hàng thành công',
@@ -783,6 +783,7 @@ class controllerShipmentRequests {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
                 const user = await modelUser.findOne({ _id: item.userId });
                 const previewOrder = await modelPreviewOrder.findOne({ orderId: item._id });
+                const vehicle = await modelVehicle.findOne({ _id: item.vehicleId });
                 const findOrderLcl = await modelShipmentOrderLcl.find({
                     _id: { $in: item.detailOrder.map((item) => item.orderId) },
                 });
@@ -818,6 +819,7 @@ class controllerShipmentRequests {
                     transportProvider,
                     user,
                     previewOrder,
+                    vehicle,
                     detailOrder: data,
                 };
             }),

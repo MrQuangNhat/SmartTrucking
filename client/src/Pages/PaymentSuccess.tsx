@@ -115,7 +115,7 @@ function PaymentSuccess() {
                             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 mb-4">
                                 <CheckCircle className="h-10 w-10 text-green-600" />
                             </div>
-                            <h1 className="text-3xl font-bold text-gray-900">Thanh toán thành công!</h1>
+                            <h1 className="text-3xl font-bold text-gray-900">Đặt đơn thành công!</h1>
                             <p className="text-gray-600 mt-2">Đơn hàng của bạn đã được xác nhận và đang được xử lý</p>
                         </div>
 
@@ -136,7 +136,7 @@ function PaymentSuccess() {
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">Trạng thái:</span>
-                                        <span className="font-medium text-green-600">Đã thanh toán</span>
+                                        <span className="font-medium text-green-600">Chờ xác nhận</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">Thời gian đặt hàng:</span>

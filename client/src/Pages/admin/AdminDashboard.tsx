@@ -35,7 +35,7 @@ const AdminDashboard = () => {
             value: data?.providers,
             description: 'Đơn vị vận tải',
             icon: Truck,
-            href: '/admin/users',
+            href: '/admin/providers',
         },
     ];
 

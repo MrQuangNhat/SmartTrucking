@@ -408,6 +408,40 @@ export default function ProviderOrders() {
                                             <p className="font-medium">{selectedOrder.transportProvider?.address}</p>
                                         </div>
                                     </CardContent>
+                                    {selectedOrder.vehicle && (
+                                        <>
+                                            <CardHeader>
+                                                <CardTitle>Thông tin xe</CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="space-y-3">
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">Biển số</p>
+                                                    <p className="font-medium">{selectedOrder.vehicle?.plateNumber}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">Tài xế</p>
+                                                    <p className="font-medium">{selectedOrder.vehicle?.driverName}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">SĐT tài xế</p>
+                                                    <p className="font-medium">{selectedOrder.vehicle?.driverPhone}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">Loại xe</p>
+                                                    <p className="font-medium">
+                                                        {selectedOrder.vehicle?.containerType}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">Vị trí hiện tại</p>
+                                                    <p className="font-medium">
+                                                        {selectedOrder.vehicle?.currentLocation}
+                                                    </p>
+                                                </div>
+                                            </CardContent>
+                                        </>
+                                    )}
+
                                     {selectedOrder.user && (
                                         <>
                                             <CardHeader>
@@ -472,36 +506,29 @@ export default function ProviderOrders() {
                                     </CardHeader>
                                     <CardContent>
                                         <div className="space-y-4">
-                                            {selectedOrder.detailOrder[0]?.user && (
-                                                <div className="border-b pb-4 mb-4">
-                                                    <h3 className="font-semibold mb-2">Thông tin người đặt</h3>
-                                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Họ tên</p>
-                                                            <p className="font-medium">
-                                                                {selectedOrder.detailOrder[0].user.fullName}
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Email</p>
-                                                            <p className="font-medium">
-                                                                {selectedOrder.detailOrder[0].user.email}
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Số điện thoại
-                                                            </p>
-                                                            <p className="font-medium">
-                                                                {selectedOrder.detailOrder[0].user.phone || 'N/A'}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-
                                             {selectedOrder.detailOrder.map((item: any, index: number) => (
                                                 <div key={item._id || index} className="border rounded-lg p-4">
+                                                    <div className="border-b pb-4 mb-4">
+                                                        <h3 className="font-semibold mb-2">Thông tin người đặt</h3>
+                                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">Họ tên</p>
+                                                                <p className="font-medium">{item.user.fullName}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">Email</p>
+                                                                <p className="font-medium">{item.user.email}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Số điện thoại
+                                                                </p>
+                                                                <p className="font-medium">
+                                                                    {item.user.phone || 'N/A'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                                         <div>
                                                             <p className="text-sm text-muted-foreground">Loại hàng</p>
