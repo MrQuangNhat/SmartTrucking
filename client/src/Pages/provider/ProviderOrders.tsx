@@ -14,6 +14,41 @@ import {
 } from '@/config/request';
 
 import dayjs from 'dayjs';
+import { StarIcon } from 'lucide-react';
+
+// Thêm component StarRating để hiển thị đánh giá sao đẹp hơn
+const StarRating = ({ rating }: { rating: number | undefined | null }) => {
+    if (!rating) return <span className="text-gray-500 italic text-sm">Chưa có đánh giá</span>;
+
+    const maxStars = 5;
+    const fullStars = Math.floor(rating);
+    const hasHalfStar = rating % 1 >= 0.5;
+
+    return (
+        <div className="flex items-center">
+            {[...Array(maxStars)].map((_, i) => (
+                <div key={i} className="relative">
+                    <StarIcon
+                        className={`w-4 h-4 ${
+                            i < fullStars
+                                ? 'text-yellow-400 fill-yellow-400'
+                                : i === fullStars && hasHalfStar
+                                ? 'text-yellow-400'
+                                : 'text-gray-300'
+                        }`}
+                    />
+                    {i === fullStars && hasHalfStar && (
+                        <div className="absolute inset-0 overflow-hidden w-1/2">
+                            <StarIcon className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                        </div>
+                    )}
+                </div>
+            ))}
+            <span className="ml-2 text-sm font-medium">{rating.toFixed(1)}</span>
+        </div>
+    );
+};
+
 const mockOrders = [
     {
         id: 'ORD001',
@@ -162,12 +197,26 @@ export default function ProviderOrders() {
             };
 
             await requestAddVehicleToShipmentRequest(data);
-            fetchData();
 
-            toast({
-                title: 'Thành công',
-                description: 'Đơn hàng đã được xác nhận và giao cho xe vận chuyển',
-            });
+            // Nếu là đơn LCL, chuyển trạng thái sang inProgress luôn
+            if (selectedOrder.detailOrder?.length > 0) {
+                await requestUpdateStatusOrderFclProvider({
+                    id: selectedOrder._id,
+                    status: 'inProgress',
+                });
+
+                toast({
+                    title: 'Thành công',
+                    description: 'Đơn hàng đã được xác nhận và chuyển sang trạng thái đang vận chuyển',
+                });
+            } else {
+                toast({
+                    title: 'Thành công',
+                    description: 'Đơn hàng đã được xác nhận và giao cho xe vận chuyển',
+                });
+            }
+
+            fetchData();
             setIsDialogOpen(false);
         }
     };
@@ -377,6 +426,15 @@ export default function ProviderOrders() {
                                                     <p className="text-sm text-muted-foreground">Số điện thoại</p>
                                                     <p className="font-medium">{selectedOrder.user?.phone}</p>
                                                 </div>
+
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Đánh giá từ người dùng
+                                                    </p>
+                                                    <div className="font-medium mt-1">
+                                                        <StarRating rating={selectedOrder.previewOrder?.rating} />
+                                                    </div>
+                                                </div>
                                             </CardContent>
                                         </>
                                     )}
@@ -475,67 +533,134 @@ export default function ProviderOrders() {
                                                             <p className="text-sm text-muted-foreground">Trạng thái</p>
                                                             {getStatusBadge(item.status)}
                                                         </div>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            )}
 
-                            {selectedOrder.status === 'pending' && !selectedOrder.vehicle && (
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle>Chọn xe để thực hiện đơn hàng</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="space-y-4">
-                                            {vehicles.map((vehicle) => (
-                                                <div
-                                                    key={vehicle._id}
-                                                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                                                        selectedVehicle === vehicle._id
-                                                            ? 'border-blue-500 bg-blue-50'
-                                                            : 'hover:bg-gray-50'
-                                                    }`}
-                                                    onClick={() => setSelectedVehicle(vehicle._id)}
-                                                >
-                                                    <div className="flex items-center justify-between">
                                                         <div>
-                                                            <h4 className="font-medium">{vehicle.plateNumber}</h4>
                                                             <p className="text-sm text-muted-foreground">
-                                                                {vehicle.driverName} - {vehicle.driverPhone}
+                                                                Đánh giá từ người dùng
                                                             </p>
-                                                            <p className="text-sm text-muted-foreground">
-                                                                {vehicle.containerType} - Vị trí:{' '}
-                                                                {vehicle.currentLocation}
-                                                            </p>
+                                                            <div className="font-medium mt-1">
+                                                                <StarRating rating={item.previewOrder?.rating} />
+                                                            </div>
                                                         </div>
-                                                        <input
-                                                            type="radio"
-                                                            checked={selectedVehicle === vehicle._id}
-                                                            onChange={() => setSelectedVehicle(vehicle._id)}
-                                                            className="w-4 h-4"
-                                                        />
                                                     </div>
                                                 </div>
                                             ))}
-
-                                            {vehicles.length === 0 && (
-                                                <p className="text-center text-muted-foreground py-4">
-                                                    Không có xe phù hợp
-                                                </p>
-                                            )}
-
-                                            {selectedVehicle && (
-                                                <Button onClick={handleConfirmOrder} className="w-full">
-                                                    Xác nhận đơn hàng
-                                                </Button>
-                                            )}
                                         </div>
                                     </CardContent>
                                 </Card>
                             )}
+
+                            {selectedOrder.status === 'pending' &&
+                                !selectedOrder.vehicle &&
+                                !selectedOrder.detailOrder?.length && (
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle>Chọn xe để thực hiện đơn hàng</CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <div className="space-y-4">
+                                                {vehicles.map((vehicle) => (
+                                                    <div
+                                                        key={vehicle._id}
+                                                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${
+                                                            selectedVehicle === vehicle._id
+                                                                ? 'border-blue-500 bg-blue-50'
+                                                                : 'hover:bg-gray-50'
+                                                        }`}
+                                                        onClick={() => setSelectedVehicle(vehicle._id)}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <div>
+                                                                <h4 className="font-medium">{vehicle.plateNumber}</h4>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    {vehicle.driverName} - {vehicle.driverPhone}
+                                                                </p>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    {vehicle.containerType} - Vị trí:{' '}
+                                                                    {vehicle.currentLocation}
+                                                                </p>
+                                                            </div>
+                                                            <input
+                                                                type="radio"
+                                                                checked={selectedVehicle === vehicle._id}
+                                                                onChange={() => setSelectedVehicle(vehicle._id)}
+                                                                className="w-4 h-4"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                ))}
+
+                                                {vehicles.length === 0 && (
+                                                    <p className="text-center text-muted-foreground py-4">
+                                                        Không có xe phù hợp
+                                                    </p>
+                                                )}
+
+                                                {selectedVehicle && (
+                                                    <Button onClick={handleConfirmOrder} className="w-full">
+                                                        Xác nhận đơn hàng
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                )}
+
+                            {selectedOrder.detailOrder?.length > 0 &&
+                                !selectedOrder.vehicle &&
+                                selectedOrder.status !== 'completed' && (
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle>Chọn xe để thực hiện đơn LCL</CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <div className="space-y-4">
+                                                {vehicles.map((vehicle) => (
+                                                    <div
+                                                        key={vehicle._id}
+                                                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${
+                                                            selectedVehicle === vehicle._id
+                                                                ? 'border-blue-500 bg-blue-50'
+                                                                : 'hover:bg-gray-50'
+                                                        }`}
+                                                        onClick={() => setSelectedVehicle(vehicle._id)}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <div>
+                                                                <h4 className="font-medium">{vehicle.plateNumber}</h4>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    {vehicle.driverName} - {vehicle.driverPhone}
+                                                                </p>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    {vehicle.containerType} - Vị trí:{' '}
+                                                                    {vehicle.currentLocation}
+                                                                </p>
+                                                            </div>
+                                                            <input
+                                                                type="radio"
+                                                                checked={selectedVehicle === vehicle._id}
+                                                                onChange={() => setSelectedVehicle(vehicle._id)}
+                                                                className="w-4 h-4"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                ))}
+
+                                                {vehicles.length === 0 && (
+                                                    <p className="text-center text-muted-foreground py-4">
+                                                        Không có xe phù hợp
+                                                    </p>
+                                                )}
+
+                                                {selectedVehicle && (
+                                                    <Button onClick={handleConfirmOrder} className="w-full">
+                                                        Xác nhận và chuyển sang vận chuyển
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                )}
 
                             {selectedOrder.status === 'inProgress' && (
                                 <div className="flex justify-end space-x-2">
@@ -549,6 +674,24 @@ export default function ProviderOrders() {
                                     </Button>
                                 </div>
                             )}
+
+                            {selectedOrder.detailOrder?.length > 0 &&
+                                selectedOrder.vehicle &&
+                                (selectedOrder.status === 'pending' ||
+                                    selectedOrder.status === 'pendingPayment' ||
+                                    selectedOrder.status === 'confirmed') && (
+                                    <div className="flex justify-end space-x-2 mt-4">
+                                        <Button
+                                            onClick={() => {
+                                                handleUpdateStatus(selectedOrder, 'inProgress');
+                                                setIsDialogOpen(false);
+                                            }}
+                                            variant="default"
+                                        >
+                                            Chuyển sang đang vận chuyển
+                                        </Button>
+                                    </div>
+                                )}
                         </div>
                     )}
                 </DialogContent>

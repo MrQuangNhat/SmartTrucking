@@ -782,7 +782,7 @@ class controllerShipmentRequests {
             findOrder.map(async (item) => {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
                 const user = await modelUser.findOne({ _id: item.userId });
-
+                const previewOrder = await modelPreviewOrder.findOne({ orderId: item._id });
                 const findOrderLcl = await modelShipmentOrderLcl.find({
                     _id: { $in: item.detailOrder.map((item) => item.orderId) },
                 });
@@ -805,10 +805,11 @@ class controllerShipmentRequests {
                 const data = await Promise.all(
                     findOrderLcl.map(async (item2) => {
                         const user = await modelUser.findOne({ _id: item2.userId });
-
+                        const previewOrder = await modelPreviewOrder.findOne({ orderId: item2._id });
                         return {
                             ...item2._doc,
                             user,
+                            previewOrder,
                         };
                     }),
                 );
@@ -816,6 +817,7 @@ class controllerShipmentRequests {
                     ...item._doc,
                     transportProvider,
                     user,
+                    previewOrder,
                     detailOrder: data,
                 };
             }),
@@ -906,10 +908,12 @@ class controllerShipmentRequests {
             newData.map(async (item) => {
                 const transportProvider = await modelTransportProvider.findOne({ _id: item.transportProviderId });
                 const previewOrder = await modelPreviewOrder.findOne({ orderId: item._id });
+                const user = await modelUser.findOne({ _id: item.userId });
                 return {
                     ...item._doc,
                     transportProvider,
                     previewOrder,
+                    user,
                 };
             }),
         );

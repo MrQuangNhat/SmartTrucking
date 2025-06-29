@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { MapPin, Calendar, Package, Truck, Star, QrCode, CreditCard } from 'lucide-react';
+import { MapPin, Calendar, Package, Truck, Star, QrCode, CreditCard, User, Mail, Phone } from 'lucide-react';
 
 import dayjs from 'dayjs';
 import { requestCreatePreviewOrder, requestPaymentsShipmentRequest } from '@/config/request';
@@ -108,7 +108,45 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground">Ngày tạo:</span>
-                                    <p className="font-medium">{dayjs(order.createdDate).format('DD/MM/YYYY')}</p>
+                                    <p className="font-medium">
+                                        {dayjs(order.createdAt || order.createdDate).format('DD/MM/YYYY')}
+                                    </p>
+                                </div>
+                                <div>
+                                    <span className="text-muted-foreground">Loại đơn hàng:</span>
+                                    <p className="font-medium">
+                                        {order.type === 'fcl' ? 'Nguyên container (FCL)' : 'Lẻ container (LCL)'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Customer Information */}
+                            <Separator />
+                            <div>
+                                <h3 className="font-medium flex items-center mb-2">
+                                    <User className="h-4 w-4 mr-2" />
+                                    Thông tin khách hàng
+                                </h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="flex items-center">
+                                        <span className="text-muted-foreground mr-2">Tên:</span>
+                                        <p>{order.user?.fullName || 'Không xác định'}</p>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <Phone className="h-4 w-4 mr-1 text-muted-foreground" />
+                                        <p>
+                                            {order.customer?.phone ||
+                                                order.user?.phone ||
+                                                order.phoneNumber ||
+                                                'Không có'}
+                                        </p>
+                                    </div>
+                                    {(order.customer?.email || order.user?.email || order.email) && (
+                                        <div className="flex items-center col-span-2">
+                                            <Mail className="h-4 w-4 mr-1 text-muted-foreground" />
+                                            <p>{order.customer?.email || order.user?.email || order.email}</p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -130,7 +168,8 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                                         <div>
                                             <span className="text-muted-foreground">Container:</span>
                                             <p className="font-medium">
-                                                {order.containerSize} - {order.containerType}
+                                                {order.containerSize} -{' '}
+                                                {order.type === 'fcl' ? order.containerType : order.goodType}
                                             </p>
                                         </div>
                                         <div>
@@ -192,7 +231,45 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                         </Card>
                     )}
 
-                    {/* Rating for completed orders */}
+                    {/* Show existing rating if available */}
+                    {order.status === 'completed' && order.previewOrder && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center space-x-2">
+                                    <Star className="h-5 w-5" />
+                                    <span>Đánh giá dịch vụ</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="flex items-center space-x-2">
+                                    <span>Đánh giá:</span>
+                                    <div className="flex space-x-1">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <Star
+                                                key={star}
+                                                className={`h-6 w-6 ${
+                                                    star <= (order.rating || order.previewOrder.rating)
+                                                        ? 'text-yellow-400 fill-yellow-400'
+                                                        : 'text-gray-300'
+                                                }`}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                                {order.previewOrder.comment && (
+                                    <div className="p-3 bg-muted rounded-md">
+                                        <p className="text-sm font-medium mb-1">Nhận xét:</p>
+                                        <p className="text-sm">{order.previewOrder.comment}</p>
+                                    </div>
+                                )}
+                                <div className="text-sm text-muted-foreground">
+                                    <p>Đã giao hàng thành công vào {dayjs(order.updatedAt).format('DD/MM/YYYY')}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {/* Rating form for completed orders without ratings */}
                     {order.status === 'completed' && !order.previewOrder && (
                         <Card>
                             <CardHeader>
@@ -217,7 +294,7 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                                     </div>
                                 </div>
                                 <div className="text-sm text-muted-foreground">
-                                    <p>Đã giao hàng thành công vào {order.deliveryDate}</p>
+                                    <p>Đã giao hàng thành công vào {dayjs(order.updatedAt).format('DD/MM/YYYY')}</p>
                                 </div>
                                 {rating > 0 && (
                                     <Button onClick={() => handleCreatePreviewOrder(order._id)} className="w-full">
