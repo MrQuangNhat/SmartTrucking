@@ -230,7 +230,7 @@ class controllerShipmentRequests {
 
                 const vnpay = new VNPay({
                     tmnCode: 'DH2F13SW',
-                    secureSecret: 'NXZM3DWFR0LC4R5VBK85OJZS1UE9KI6F',
+                    secureSecret: '7VJPG70RGPOWFO47VSBT29WPDYND0EJG',
                     vnpayHost: 'https://sandbox.vnpayment.vn',
                     testMode: true, // tùy chọn
                     hashAlgorithm: 'SHA512', // tùy chọn
