@@ -92,7 +92,7 @@ const FCLBookingForm = ({ onFormSubmit, setTransportProviders }: FCLBookingFormP
             onFormSubmit(data);
             message.success('Tìm nhà vận tải thành công');
         } catch (error) {
-            message.error('Không tìm thấy nhà vận tải cho đơn hàng của bạn');
+            message.error(error.response.data.message);
         }
     };
 
