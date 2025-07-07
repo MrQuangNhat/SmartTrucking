@@ -22,6 +22,8 @@ const getStatusColorPayment = (status: string) => {
             return 'bg-yellow-100 text-yellow-800';
         case 'confirmed':
             return 'bg-green-100 text-green-800';
+        case 'cancelled':
+            return 'bg-red-100 text-red-800';
         default:
             return 'bg-gray-100 text-gray-800';
     }
@@ -33,6 +35,8 @@ const getStatusTextPayment = (status: string) => {
             return 'Đã thanh toán';
         case 'pending':
             return 'Chờ thanh toán';
+        case 'cancelled':
+            return 'Đã huỷ';
         default:
             return status;
     }
@@ -50,6 +54,8 @@ const getStatusColorStatus = (status: string) => {
             return 'bg-yellow-100 text-yellow-800';
         case 'confirmed':
             return 'bg-green-100 text-green-800';
+        case 'cancelled':
+            return 'bg-red-100 text-red-800';
         default:
             return 'bg-gray-100 text-gray-800';
     }
@@ -69,6 +75,8 @@ const getStatusTextStatus = (status: string) => {
             return 'Đang xác nhận';
         case 'pendingPayment':
             return 'Chờ xác nhận';
+        case 'cancelled':
+            return 'Đã huỷ';
         default:
             return status;
     }
@@ -104,6 +112,8 @@ const Orders = () => {
             return orders.filter((order) => order.status === 'inProgress');
         } else if (status === 'completed') {
             return orders.filter((order) => order.status === 'completed');
+        } else if (status === 'cancelled') {
+            return orders.filter((order) => order.status === 'cancelled');
         }
         return [];
     };
@@ -129,10 +139,11 @@ const Orders = () => {
                 </div>
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="all">Tất cả đơn hàng</TabsTrigger>
                         <TabsTrigger value="inProgress">Đang thực hiện</TabsTrigger>
                         <TabsTrigger value="completed">Đã hoàn thành</TabsTrigger>
+                        <TabsTrigger value="cancelled">Đã huỷ</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value={activeTab} className="space-y-6">

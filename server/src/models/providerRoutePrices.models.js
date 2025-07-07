@@ -10,6 +10,9 @@ const modelProviderRoutePrices = new Schema(
         containerType: { type: String, require: true },
         containerSize: { type: String, require: true },
         price: { type: Number, require: true },
+
+        baseFee: { type: Number, require: true },
+        ratePerKm: { type: Number, require: true },
     },
     {
         timestamps: true,

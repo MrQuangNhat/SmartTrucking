@@ -80,4 +80,10 @@ router.get('/api/get-order-admin', asyncHandler(controllerShipmentRequests.getOr
 
 router.get('/api/get-order-by-id', authUser, asyncHandler(controllerShipmentRequests.getOrderById));
 
+router.post(
+    '/api/shipmentRequests/cancel-order-fcl-provider',
+    authUser,
+    asyncHandler(controllerShipmentRequests.cancelOrderFclProvider),
+);
+
 module.exports = router;

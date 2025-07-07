@@ -32,6 +32,8 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                 return 'bg-blue-100 text-blue-800';
             case 'pending':
                 return 'bg-yellow-100 text-yellow-800';
+            case 'cancelled':
+                return 'bg-red-100 text-red-800';
             default:
                 return 'bg-gray-100 text-gray-800';
         }
@@ -45,6 +47,8 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                 return 'Đang vận chuyển';
             case 'pending':
                 return 'Chờ thanh toán';
+            case 'cancelled':
+                return 'Đã huỷ';
             default:
                 return status;
         }
@@ -192,10 +196,24 @@ const OrderDetailModal = ({ order, isOpen, onClose, fetchData }: OrderDetailModa
                     </Card>
 
                     {/* Payment Info for pending payment orders */}
-                    {(order.paymentStatus || order.paymentsStatus) === 'pending' && order.transportProviderId && (
-                        <Button onClick={() => handlePaymentClick(order._id)} className="w-full">
-                            Thanh toán ngay
-                        </Button>
+                    {(order.paymentStatus || order.paymentsStatus) === 'pending' &&
+                        order.transportProviderId &&
+                        order.status !== 'cancelled' && (
+                            <Button onClick={() => handlePaymentClick(order._id)} className="w-full">
+                                Thanh toán ngay
+                            </Button>
+                        )}
+
+                    {/* Cancellation reason for cancelled orders */}
+                    {order.status === 'cancelled' && (
+                        <Card>
+                            <CardContent className="py-3">
+                                <div className="flex items-center text-red-500">
+                                    <span className="font-medium">Lý do huỷ đơn:</span>
+                                    <span className="ml-2">{order.noteCancel || 'Bạn đã huỷ đơn hàng'}</span>
+                                </div>
+                            </CardContent>
+                        </Card>
                     )}
 
                     {/* Shipping Progress for in-transit orders */}

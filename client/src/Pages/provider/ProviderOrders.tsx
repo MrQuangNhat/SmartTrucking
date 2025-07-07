@@ -3,11 +3,13 @@ import ProviderLayout from '@/components/provider/ProviderLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '@/components/ui/textarea';
 import {
     requestAddVehicleToShipmentRequest,
+    requestCancelOrderFclProvider,
     requestGetOrderFclByProvider,
     requestGetVehicleByProviderId,
     requestUpdateStatusOrderFclProvider,
@@ -136,6 +138,11 @@ export default function ProviderOrders() {
     const [selectedVehicle, setSelectedVehicle] = useState<string>('');
     const [vehicles, setVehicles] = useState<any>([]);
 
+    // Thêm state cho modal huỷ đơn
+    const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+    const [cancelReason, setCancelReason] = useState('');
+    const [orderToCancel, setOrderToCancel] = useState<any>(null);
+
     const fetchData = async () => {
         const res = await requestGetOrderFclByProvider();
         setOrders(res.metadata);
@@ -166,7 +173,16 @@ export default function ProviderOrders() {
     };
 
     const getOrdersByStatus = (status: string) => {
-        return orders.filter((order) => {
+        return orders.filter((order: any) => {
+            // Exclude cancelled orders completely
+            if (order.status === 'cancelled') return false;
+
+            // For LCL orders, check if all detail orders are cancelled
+            if (order.detailOrder?.length > 0) {
+                const nonCancelledOrders = order.detailOrder.filter((detail: any) => detail.status !== 'cancelled');
+                if (nonCancelledOrders.length === 0) return false; // Hide if all detail orders are cancelled
+            }
+
             if (status === 'pending' && !order.vehicle) {
                 return order.status === status;
             }
@@ -175,7 +191,16 @@ export default function ProviderOrders() {
     };
 
     const getOrdersByStatusPayment = (paymentsStatus: string) => {
-        return orders.filter((order) => {
+        return orders.filter((order: any) => {
+            // Exclude cancelled orders completely
+            if (order.status === 'cancelled') return false;
+
+            // For LCL orders, check if all detail orders are cancelled
+            if (order.detailOrder?.length > 0) {
+                const nonCancelledOrders = order.detailOrder.filter((detail: any) => detail.status !== 'cancelled');
+                if (nonCancelledOrders.length === 0) return false; // Hide if all detail orders are cancelled
+            }
+
             if (paymentsStatus === 'pendingPayment') {
                 return order.status === 'pendingPayment' || order.status === 'confirmed';
             }
@@ -221,11 +246,19 @@ export default function ProviderOrders() {
         }
     };
 
-    const handleUpdateStatus = async (order: any, newStatus: string) => {
+    const handleUpdateStatus = async (order: any, newStatus: string, reason?: string) => {
         await requestUpdateStatusOrderFclProvider({
             id: order._id,
             status: newStatus,
+            noteCancel: reason,
+            type: order.detailOrder?.length > 0 ? 'lcl' : 'fcl',
         });
+        if (newStatus === 'cancelled') {
+            await requestCancelOrderFclProvider({
+                id: order._id,
+                noteCancel: reason,
+            });
+        }
         setTimeout(() => {
             fetchData();
         }, 100);
@@ -235,6 +268,29 @@ export default function ProviderOrders() {
                 newStatus === 'completed' ? 'hoàn thành' : newStatus === 'cancelled' ? 'đã hủy' : 'đang xử lý'
             }`,
         });
+    };
+
+    const handleOpenCancelDialog = (item: any) => {
+        setOrderToCancel(item);
+        setCancelReason('');
+        setIsCancelDialogOpen(true);
+    };
+
+    const handleCancelOrder = async () => {
+        if (orderToCancel && cancelReason.trim()) {
+            await handleUpdateStatus(orderToCancel, 'cancelled', cancelReason);
+            setIsCancelDialogOpen(false);
+            setOrderToCancel(null);
+            setCancelReason('');
+            // Refresh data after cancellation
+            fetchData();
+        } else {
+            toast({
+                title: 'Lỗi',
+                description: 'Vui lòng nhập lý do huỷ đơn',
+                variant: 'destructive',
+            });
+        }
     };
 
     return (
@@ -506,72 +562,105 @@ export default function ProviderOrders() {
                                     </CardHeader>
                                     <CardContent>
                                         <div className="space-y-4">
-                                            {selectedOrder.detailOrder.map((item: any, index: number) => (
-                                                <div key={item._id || index} className="border rounded-lg p-4">
-                                                    <div className="border-b pb-4 mb-4">
-                                                        <h3 className="font-semibold mb-2">Thông tin người đặt</h3>
-                                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                                            <div>
-                                                                <p className="text-sm text-muted-foreground">Họ tên</p>
-                                                                <p className="font-medium">{item.user.fullName}</p>
+                                            {selectedOrder.detailOrder
+                                                .filter((item) => item.status !== 'cancelled') // Filter out cancelled LCL orders
+                                                .map((item: any, index: number) => (
+                                                    <div key={item._id || index} className="border rounded-lg p-4">
+                                                        <div className="border-b pb-4 mb-4">
+                                                            <div className="flex items-center justify-between">
+                                                                <h3 className="font-semibold mb-2">
+                                                                    Thông tin người đặt
+                                                                </h3>
+                                                                {item.status !== 'completed' && (
+                                                                    <Button
+                                                                        variant="destructive"
+                                                                        onClick={() => handleOpenCancelDialog(item)}
+                                                                    >
+                                                                        Huỷ đơn
+                                                                    </Button>
+                                                                )}
                                                             </div>
+                                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                                <div>
+                                                                    <p className="text-sm text-muted-foreground">
+                                                                        Họ tên
+                                                                    </p>
+                                                                    <p className="font-medium">{item.user.fullName}</p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-sm text-muted-foreground">
+                                                                        Email
+                                                                    </p>
+                                                                    <p className="font-medium">{item.user.email}</p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-sm text-muted-foreground">
+                                                                        Số điện thoại
+                                                                    </p>
+                                                                    <p className="font-medium">
+                                                                        {item.user.phone || 'N/A'}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                                             <div>
-                                                                <p className="text-sm text-muted-foreground">Email</p>
-                                                                <p className="font-medium">{item.user.email}</p>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Loại hàng
+                                                                </p>
+                                                                <p className="font-medium">{item.goodType}</p>
                                                             </div>
                                                             <div>
                                                                 <p className="text-sm text-muted-foreground">
-                                                                    Số điện thoại
+                                                                    Kích thước GP
+                                                                </p>
+                                                                <p className="font-medium">{item.gpOrder}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Kích thước
                                                                 </p>
                                                                 <p className="font-medium">
-                                                                    {item.user.phone || 'N/A'}
+                                                                    {item.length}x{item.width} cm
                                                                 </p>
                                                             </div>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Loại hàng</p>
-                                                            <p className="font-medium">{item.goodType}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Kích thước GP
-                                                            </p>
-                                                            <p className="font-medium">{item.gpOrder}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Kích thước</p>
-                                                            <p className="font-medium">
-                                                                {item.length}x{item.width} cm
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Cân nặng</p>
-                                                            <p className="font-medium">{item.weight} kg</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Giá</p>
-                                                            <p className="font-medium">
-                                                                {item.price?.toLocaleString()} VNĐ
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">Trạng thái</p>
-                                                            {getStatusBadge(item.status)}
-                                                        </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Cân nặng
+                                                                </p>
+                                                                <p className="font-medium">{item.weight} kg</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">Giá</p>
+                                                                <p className="font-medium">
+                                                                    {item.price?.toLocaleString()} VNĐ
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Trạng thái
+                                                                </p>
+                                                                {getStatusBadge(item.status)}
+                                                            </div>
 
-                                                        <div>
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Đánh giá từ người dùng
-                                                            </p>
-                                                            <div className="font-medium mt-1">
-                                                                <StarRating rating={item.previewOrder?.rating} />
+                                                            <div>
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Đánh giá từ người dùng
+                                                                </p>
+                                                                <div className="font-medium mt-1">
+                                                                    <StarRating rating={item.previewOrder?.rating} />
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                ))}
+
+                                            {selectedOrder.detailOrder.filter((item) => item.status !== 'cancelled')
+                                                .length === 0 && (
+                                                <p className="text-center text-muted-foreground py-8">
+                                                    Không có đơn hàng nào
+                                                </p>
+                                            )}
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -581,8 +670,16 @@ export default function ProviderOrders() {
                                 !selectedOrder.vehicle &&
                                 !selectedOrder.detailOrder?.length && (
                                     <Card>
-                                        <CardHeader>
+                                        <CardHeader className="flex flex-row items-center justify-between">
                                             <CardTitle>Chọn xe để thực hiện đơn hàng</CardTitle>
+                                            {selectedOrder.status !== 'completed' && (
+                                                <Button
+                                                    variant="destructive"
+                                                    onClick={() => handleOpenCancelDialog(selectedOrder)}
+                                                >
+                                                    Huỷ đơn
+                                                </Button>
+                                            )}
                                         </CardHeader>
                                         <CardContent>
                                             <div className="space-y-4">
@@ -721,6 +818,34 @@ export default function ProviderOrders() {
                                 )}
                         </div>
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Thêm dialog cho huỷ đơn */}
+            <Dialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Huỷ đơn hàng</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <p className="text-sm text-muted-foreground">
+                            Vui lòng nhập lý do huỷ đơn hàng {orderToCancel?._id || ''}
+                        </p>
+                        <Textarea
+                            placeholder="Nhập lý do huỷ đơn..."
+                            value={cancelReason}
+                            onChange={(e) => setCancelReason(e.target.value)}
+                            className="min-h-[100px]"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsCancelDialogOpen(false)}>
+                            Huỷ bỏ
+                        </Button>
+                        <Button variant="destructive" onClick={handleCancelOrder}>
+                            Xác nhận huỷ
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>

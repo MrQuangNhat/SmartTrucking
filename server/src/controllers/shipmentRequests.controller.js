@@ -145,7 +145,7 @@ class controllerShipmentRequests {
 
                     const data = adminRoutePrices.map((adminRoutePrice) => ({
                         ...adminRoutePrice._doc,
-                        price: (adminRoutePrice.baseFee + adminRoutePrice.ratePerKm * distance).toFixed(0),
+                        price: (adminRoutePrice?.baseFee + adminRoutePrice?.ratePerKm * distance).toFixed(0),
                         distance: distance.toFixed(2),
                     }));
 
@@ -347,7 +347,6 @@ class controllerShipmentRequests {
         //         loggerFn: ignoreLogger, // tùy chọn
         //     });
         //     const tomorrow = new Date();
-        //     tomorrow.setDate(tomorrow.getDate() + 1);
         //     const vnpayResponse = await vnpay.buildPaymentUrl({
         //         vnp_Amount: shipmentRequest.price, //
         //         vnp_IpAddr: '127.0.0.1', //
@@ -606,17 +605,24 @@ class controllerShipmentRequests {
                 containerType,
                 containerSize: { $gte: containerSize },
             });
+            // No need to throw error if admin prices not found
 
-            if (!adminRoutePrices) {
-                throw new BadRequestError('Không tìm thấy bảng giá phù hợp');
-            }
-
-            // Find providers with exact matching routes
-            const providerRoutePrices = await modelProviderRoutePrices.find({
+            // 1. Find providers with exact matching routes (giá tuyến - provider)
+            const fixedPricingRoutes = await modelProviderRoutePrices.find({
                 fromLocation: pickupAddress,
                 toLocation: dropoffAddress,
                 containerType,
                 containerSize: { $gte: containerSize },
+                price: { $gt: 0 }, // Only get fixed price routes
+            });
+
+            // 2. Find providers with distance-based pricing (bảng giá - provider)
+            const distanceBasedPricing = await modelProviderRoutePrices.find({
+                containerType,
+                containerSize: { $gte: containerSize },
+                baseFee: { $gt: 0 },
+                ratePerKm: { $gt: 0 },
+                // No location constraints for distance-based pricing
             });
 
             // Get all active providers
@@ -643,56 +649,117 @@ class controllerShipmentRequests {
                 return acc;
             }, {});
 
-            // Process results
-            const result = await Promise.all(
-                activeProviders.map(async (provider) => {
-                    const rating = providerRatings[provider._id]
-                        ? providerRatings[provider._id].total / providerRatings[provider._id].count
-                        : 0;
+            // Process results - collect all pricing options for each provider
+            const result = [];
 
-                    // Check if provider has direct route
-                    const directRoute = providerRoutePrices.find(
-                        (route) => route.providerId.toString() === provider._id.toString(),
+            // Process each active provider
+            for (const provider of activeProviders) {
+                const providerId = provider._id.toString();
+                const rating = providerRatings[providerId]
+                    ? providerRatings[providerId].total / providerRatings[providerId].count
+                    : 0;
+                const formattedRating = Number(rating.toFixed(1)) || 0;
+
+                // 1. Get all fixed pricing routes for this provider (giá tuyến - provider)
+                const providerFixedRoutes = fixedPricingRoutes.filter(
+                    (route) => route.providerId.toString() === providerId,
+                );
+
+                // 2. Get all distance-based pricing options for this provider (bảng giá - provider)
+                const providerDistancePricing = distanceBasedPricing.filter(
+                    (route) => route.providerId.toString() === providerId,
+                );
+
+                // Create array to hold all pricing options for this provider
+                const providerOptions = [];
+
+                // 1. Add fixed price options (giá tuyến - provider) - highest priority
+                for (const route of providerFixedRoutes) {
+                    providerOptions.push({
+                        provider,
+                        price: route.price,
+                        priceType: 'fixed',
+                        priorityOrder: 1, // Highest priority - giá tuyến (provider)
+                        isDirectRoute: true,
+                        containerType,
+                        containerSize,
+                        pickupAddress,
+                        dropoffAddress,
+                        distance: distance.toFixed(2),
+                        rating: formattedRating,
+                        providerId: providerId,
+                        priceId: route._id,
+                        priceName: 'Giá tuyến cố định',
+                    });
+                }
+
+                // 2. Add distance-based pricing options (bảng giá - provider) - medium priority
+                for (const route of providerDistancePricing) {
+                    const calculatedPrice = Math.round(route?.baseFee + route?.ratePerKm * distance);
+
+                    providerOptions.push({
+                        provider,
+                        price: calculatedPrice,
+                        priceType: 'distance',
+                        priorityOrder: 2, // Medium priority - bảng giá (provider)
+                        baseFee: route?.baseFee,
+                        ratePerKm: route?.ratePerKm,
+                        isDirectRoute: false,
+                        containerType,
+                        containerSize,
+                        pickupAddress,
+                        dropoffAddress,
+                        distance: distance.toFixed(2),
+                        rating: formattedRating,
+                        providerId: providerId,
+                        priceId: route._id,
+                        priceName: 'Giá theo khoảng cách',
+                    });
+                }
+
+                // 3. If admin prices exist, add as fallback (bảng giá - admin) - lowest priority
+                if (adminRoutePrices) {
+                    const calculatedPrice = Math.round(
+                        adminRoutePrices?.baseFee + adminRoutePrices?.ratePerKm * distance,
                     );
 
-                    if (directRoute) {
-                        return {
-                            provider,
-                            price: directRoute.price,
-                            isDirectRoute: true,
-                            containerType,
-                            containerSize,
-                            pickupAddress,
-                            dropoffAddress,
-                            distance: distance.toFixed(2),
-                            rating: Number(rating.toFixed(1)) || 0,
-                        };
-                    } else {
-                        // Calculate price using admin route prices
-                        const calculatedPrice = Math.round(
-                            adminRoutePrices.baseFee + adminRoutePrices.ratePerKm * distance,
-                        );
+                    providerOptions.push({
+                        provider,
+                        price: calculatedPrice,
+                        priceType: 'admin',
+                        priorityOrder: 3, // Lowest priority - bảng giá (admin)
+                        baseFee: adminRoutePrices?.baseFee,
+                        ratePerKm: adminRoutePrices?.ratePerKm,
+                        isDirectRoute: false,
+                        containerType,
+                        containerSize,
+                        pickupAddress,
+                        dropoffAddress,
+                        distance: distance.toFixed(2),
+                        rating: formattedRating,
+                        providerId: providerId,
+                        priceName: 'Giá tham khảo',
+                    });
+                }
 
-                        return {
-                            provider,
-                            price: calculatedPrice,
-                            isDirectRoute: false,
-                            containerType,
-                            containerSize,
-                            pickupAddress,
-                            dropoffAddress,
-                            distance: distance.toFixed(2),
-                            rating: Number(rating.toFixed(1)) || 0,
-                        };
-                    }
-                }),
-            );
+                // Add all options for this provider to result
+                result.push(...providerOptions);
+            }
 
-            // Sort results by rating (descending) and then by price (ascending)
+            // Sort results by priority order first, then provider rating, then price
             result.sort((a, b) => {
-                if (b.rating !== a.rating) {
+                // First by priority order (1: fixed, 2: distance, 3: admin)
+                if (a.priorityOrder !== b.priorityOrder) {
+                    return a.priorityOrder - b.priorityOrder;
+                }
+
+                // Then group by same provider
+                if (a.providerId !== b.providerId) {
+                    // By rating (descending)
                     return b.rating - a.rating;
                 }
+
+                // Finally by price (ascending) within same provider
                 return a.price - b.price;
             });
 
@@ -992,6 +1059,22 @@ class controllerShipmentRequests {
                 metadata: order,
             }).send(res);
         }
+    }
+
+    async cancelOrderFclProvider(req, res) {
+        const { id, noteCancel } = req.body;
+        const findOrder = await modelShipmentRequest.findOne({ _id: id });
+        if (!findOrder) {
+            const findOrderLcl = await modelShipmentOrderLcl.findOne({ _id: id });
+            if (!findOrderLcl) {
+                throw new BadRequestError('Đơn hàng không tồn tại');
+            }
+            await modelShipmentOrderLcl.findOneAndUpdate({ _id: id }, { noteCancel, status: 'cancelled' });
+        }
+        await modelShipmentRequest.findOneAndUpdate({ _id: id }, { noteCancel, status: 'cancelled' });
+        new OK({
+            message: 'Huỷ đơn hàng thành công',
+        }).send(res);
     }
 }
 

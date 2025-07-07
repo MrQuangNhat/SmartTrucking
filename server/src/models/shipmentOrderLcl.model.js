@@ -54,6 +54,9 @@ const shipmentOrderLclSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: 'TransportProvider',
         },
+        noteCancel: {
+            type: String,
+        },
     },
     {
         timestamps: true,

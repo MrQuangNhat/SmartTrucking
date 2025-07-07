@@ -323,6 +323,11 @@ export const requestGetOrderById = async (data: any) => {
     return res.data;
 };
 
+export const requestCancelOrderFclProvider = async (data) => {
+    const res = await request.post('/api/shipmentRequests/cancel-order-fcl-provider', data);
+    return res.data;
+};
+
 let isRefreshing = false;
 let failedRequestsQueue = [];
 

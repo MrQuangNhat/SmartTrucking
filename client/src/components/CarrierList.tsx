@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Truck, Star, Clock, MapPin } from 'lucide-react';
+import { Truck, Star, Clock, MapPin, SortAsc, SortDesc } from 'lucide-react';
 import type { BookingFormData } from '@/pages/FCLBooking';
 import { requestCreateBooking, requestCreateShipmentRequest } from '@/config/request';
 import { message } from 'antd';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Provider {
     _id: string;
@@ -19,6 +20,7 @@ interface Provider {
     createdAt: string;
     updatedAt: string;
     __v: number;
+    avatar?: string;
 }
 
 interface TransportProvider {
@@ -49,8 +51,11 @@ interface CarrierListProps {
 // Default features to display when not provided
 const defaultFeatures = ['Bảo hiểm toàn diện', 'Theo dõi GPS', 'Hỗ trợ 24/7'];
 
+type SortOption = 'default' | 'price-asc' | 'price-desc';
+
 const CarrierList = ({ formData, onCarrierSelect, selectedCarrier, transportProviders }: CarrierListProps) => {
     const navigate = useNavigate();
+    const [sortOption, setSortOption] = useState<SortOption>('default');
 
     const handleConfirmBooking = async () => {
         console.log(formData);
@@ -70,10 +75,34 @@ const CarrierList = ({ formData, onCarrierSelect, selectedCarrier, transportProv
         navigate(`/payment-success/fcl/${res.metadata._id}`);
     };
 
+    // Sort carriers based on the current sort option
+    const sortedCarriers = [...transportProviders].sort((a, b) => {
+        if (sortOption === 'price-asc') {
+            return (a.price || 0) - (b.price || 0);
+        } else if (sortOption === 'price-desc') {
+            return (b.price || 0) - (a.price || 0);
+        }
+        return 0; // Default order (no sorting)
+    });
+
     return (
         <div className="space-y-4">
             <div className="mb-6">
-                <h3 className="text-xl font-semibold text-foreground mb-2">Nhà Vận Tải Khả Dụng</h3>
+                <div className="flex justify-between items-center">
+                    <h3 className="text-xl font-semibold text-foreground mb-2">Nhà Vận Tải Khả Dụng</h3>
+                    <div className="flex items-center">
+                        <Select value={sortOption} onValueChange={(value: SortOption) => setSortOption(value)}>
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="Sắp xếp theo" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="default">Mặc định</SelectItem>
+                                <SelectItem value="price-asc">Giá: Thấp đến cao</SelectItem>
+                                <SelectItem value="price-desc">Giá: Cao đến thấp</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
                 <p className="text-sm text-muted-foreground">
                     {formData.pickupAddress} → {formData.dropoffAddress} | {formData.containerSize}{' '}
                     {formData.containerType}
@@ -81,7 +110,7 @@ const CarrierList = ({ formData, onCarrierSelect, selectedCarrier, transportProv
             </div>
 
             <div className="space-y-4 max-h-96 overflow-y-auto">
-                {transportProviders.map((carrier) => {
+                {sortedCarriers.map((carrier) => {
                     const carrierId = carrier._id || carrier.provider?._id || carrier.id || '';
                     const carrierName = carrier.provider?.name || carrier.name || '';
                     const carrierPrice = Number(carrier.price) ? carrier.price.toLocaleString('vi-VN') : '';
