@@ -605,7 +605,6 @@ class controllerShipmentRequests {
                 containerType,
                 containerSize: { $gte: containerSize },
             });
-            // No need to throw error if admin prices not found
 
             // 1. Find providers with exact matching routes (giá tuyến - provider)
             const fixedPricingRoutes = await modelProviderRoutePrices.find({
@@ -649,7 +648,7 @@ class controllerShipmentRequests {
                 return acc;
             }, {});
 
-            // Process results - collect all pricing options for each provider
+            // Process results - collect pricing options with priority for each provider
             const result = [];
 
             // Process each active provider
@@ -660,24 +659,21 @@ class controllerShipmentRequests {
                     : 0;
                 const formattedRating = Number(rating.toFixed(1)) || 0;
 
-                // 1. Get all fixed pricing routes for this provider (giá tuyến - provider)
+                // 1. Check for fixed route pricing first (giá tuyến - provider) - highest priority
                 const providerFixedRoutes = fixedPricingRoutes.filter(
                     (route) => route.providerId.toString() === providerId,
                 );
 
-                // 2. Get all distance-based pricing options for this provider (bảng giá - provider)
-                const providerDistancePricing = distanceBasedPricing.filter(
-                    (route) => route.providerId.toString() === providerId,
-                );
+                if (providerFixedRoutes.length > 0) {
+                    // Take the first fixed route price (or the lowest price if multiple exist)
+                    const bestFixedRoute = providerFixedRoutes.reduce(
+                        (lowest, current) => (current.price < lowest.price ? current : lowest),
+                        providerFixedRoutes[0],
+                    );
 
-                // Create array to hold all pricing options for this provider
-                const providerOptions = [];
-
-                // 1. Add fixed price options (giá tuyến - provider) - highest priority
-                for (const route of providerFixedRoutes) {
-                    providerOptions.push({
+                    result.push({
                         provider,
-                        price: route.price,
+                        price: bestFixedRoute.price,
                         priceType: 'fixed',
                         priorityOrder: 1, // Highest priority - giá tuyến (provider)
                         isDirectRoute: true,
@@ -688,22 +684,38 @@ class controllerShipmentRequests {
                         distance: distance.toFixed(2),
                         rating: formattedRating,
                         providerId: providerId,
-                        priceId: route._id,
+                        priceId: bestFixedRoute._id,
                         priceName: 'Giá tuyến cố định',
                     });
+
+                    // Skip to the next provider since we already have the highest priority pricing
+                    continue;
                 }
 
-                // 2. Add distance-based pricing options (bảng giá - provider) - medium priority
-                for (const route of providerDistancePricing) {
-                    const calculatedPrice = Math.round(route?.baseFee + route?.ratePerKm * distance);
+                // 2. If no fixed route pricing, check for distance-based pricing (bảng giá - provider)
+                const providerDistancePricing = distanceBasedPricing.filter(
+                    (route) => route.providerId.toString() === providerId,
+                );
 
-                    providerOptions.push({
+                if (providerDistancePricing.length > 0) {
+                    // Take the pricing option with the lowest calculated price
+                    const bestDistancePricing = providerDistancePricing.reduce((lowest, current) => {
+                        const currentPrice = Math.round(current.baseFee + current.ratePerKm * distance);
+                        const lowestPrice = Math.round(lowest.baseFee + lowest.ratePerKm * distance);
+                        return currentPrice < lowestPrice ? current : lowest;
+                    }, providerDistancePricing[0]);
+
+                    const calculatedPrice = Math.round(
+                        bestDistancePricing.baseFee + bestDistancePricing.ratePerKm * distance,
+                    );
+
+                    result.push({
                         provider,
                         price: calculatedPrice,
                         priceType: 'distance',
                         priorityOrder: 2, // Medium priority - bảng giá (provider)
-                        baseFee: route?.baseFee,
-                        ratePerKm: route?.ratePerKm,
+                        baseFee: bestDistancePricing.baseFee,
+                        ratePerKm: bestDistancePricing.ratePerKm,
                         isDirectRoute: false,
                         containerType,
                         containerSize,
@@ -712,24 +724,27 @@ class controllerShipmentRequests {
                         distance: distance.toFixed(2),
                         rating: formattedRating,
                         providerId: providerId,
-                        priceId: route._id,
+                        priceId: bestDistancePricing._id,
                         priceName: 'Giá theo khoảng cách',
                     });
+
+                    // Skip to the next provider since we found a pricing option
+                    continue;
                 }
 
-                // 3. If admin prices exist, add as fallback (bảng giá - admin) - lowest priority
+                // 3. If no provider pricing found, use admin pricing as fallback
                 if (adminRoutePrices) {
                     const calculatedPrice = Math.round(
-                        adminRoutePrices?.baseFee + adminRoutePrices?.ratePerKm * distance,
+                        adminRoutePrices.baseFee + adminRoutePrices.ratePerKm * distance,
                     );
 
-                    providerOptions.push({
+                    result.push({
                         provider,
                         price: calculatedPrice,
                         priceType: 'admin',
                         priorityOrder: 3, // Lowest priority - bảng giá (admin)
-                        baseFee: adminRoutePrices?.baseFee,
-                        ratePerKm: adminRoutePrices?.ratePerKm,
+                        baseFee: adminRoutePrices.baseFee,
+                        ratePerKm: adminRoutePrices.ratePerKm,
                         isDirectRoute: false,
                         containerType,
                         containerSize,
@@ -740,10 +755,20 @@ class controllerShipmentRequests {
                         providerId: providerId,
                         priceName: 'Giá tham khảo',
                     });
+
+                    // Continue to next provider since we found a pricing option
+                    continue;
                 }
 
-                // Add all options for this provider to result
-                result.push(...providerOptions);
+                // If we reach here, no pricing was found for this provider, so they won't be included in the results
+            }
+
+            // If no pricing options were found for any provider
+            if (result.length === 0) {
+                return new OK({
+                    message: 'Không tìm thấy giá vận chuyển phù hợp',
+                    metadata: [],
+                }).send(res);
             }
 
             // Sort results by priority order first, then provider rating, then price
@@ -753,13 +778,12 @@ class controllerShipmentRequests {
                     return a.priorityOrder - b.priorityOrder;
                 }
 
-                // Then group by same provider
-                if (a.providerId !== b.providerId) {
-                    // By rating (descending)
+                // Then by rating (descending)
+                if (b.rating !== a.rating) {
                     return b.rating - a.rating;
                 }
 
-                // Finally by price (ascending) within same provider
+                // Finally by price (ascending)
                 return a.price - b.price;
             });
 

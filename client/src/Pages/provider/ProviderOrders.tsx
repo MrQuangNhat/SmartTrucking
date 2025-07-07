@@ -174,7 +174,10 @@ export default function ProviderOrders() {
 
     const getOrdersByStatus = (status: string) => {
         return orders.filter((order: any) => {
-            // Exclude cancelled orders completely
+            // For cancelled status, return all cancelled orders
+            if (status === 'cancelled' && order.status === 'cancelled') return true;
+
+            // Exclude cancelled orders completely for other tabs
             if (order.status === 'cancelled') return false;
 
             // For LCL orders, check if all detail orders are cancelled
@@ -188,6 +191,31 @@ export default function ProviderOrders() {
             }
             return order.status === status;
         });
+    };
+
+    // Add new function to get cancelled LCL detail orders
+    const getCancelledLclDetailOrders = () => {
+        const cancelledDetails = [];
+        orders.forEach((order: any) => {
+            if (order.detailOrder?.length > 0) {
+                order.detailOrder.forEach((detail: any) => {
+                    if (detail.status === 'cancelled') {
+                        cancelledDetails.push({
+                            ...detail,
+                            parentOrder: {
+                                _id: order._id,
+                                pickupAddress: order.pickupAddress,
+                                dropoffAddress: order.dropoffAddress,
+                                containerType: order.containerType,
+                                containerSize: order.containerSize,
+                                createdAt: order.createdAt,
+                            },
+                        });
+                    }
+                });
+            }
+        });
+        return cancelledDetails;
     };
 
     const getOrdersByStatusPayment = (paymentsStatus: string) => {
@@ -300,8 +328,8 @@ export default function ProviderOrders() {
                 <p className="text-muted-foreground">Theo dõi và quản lý các đơn vận chuyển</p>
             </div>
 
-            <Tabs defaultValue="pending" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-4">
+            <Tabs defaultValue="pending" className="space-y-5">
+                <TabsList className="grid w-full grid-cols-5">
                     <TabsTrigger value="pending">Chờ xác nhận ({getOrdersByStatus('pending').length})</TabsTrigger>
                     <TabsTrigger value="pendingPayment">
                         Chờ thanh toán ({getOrdersByStatusPayment('pendingPayment').length})
@@ -310,9 +338,10 @@ export default function ProviderOrders() {
                         Đang vận chuyển ({getOrdersByStatus('inProgress').length})
                     </TabsTrigger>
                     <TabsTrigger value="completed">Hoàn thành ({getOrdersByStatus('completed').length})</TabsTrigger>
+                    <TabsTrigger value="cancelled">Đã hủy ({getOrdersByStatus('cancelled').length})</TabsTrigger>
                 </TabsList>
 
-                {['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed'].map((status) => (
+                {['pending', 'pendingPayment', 'confirmed', 'inProgress', 'completed', 'cancelled'].map((status) => (
                     <TabsContent key={status} value={status}>
                         <Card>
                             <CardHeader>
@@ -322,77 +351,232 @@ export default function ProviderOrders() {
                                     {status === 'confirmed' && 'Đơn hàng đã xác nhận'}
                                     {status === 'inProgress' && 'Đơn hàng đang vận chuyển'}
                                     {status === 'completed' && 'Đơn hàng đã hoàn thành'}
+                                    {status === 'cancelled' && 'Đơn hàng đã hủy'}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 <div className="space-y-4">
-                                    {(status === 'pendingPayment'
-                                        ? getOrdersByStatusPayment(status)
-                                        : getOrdersByStatus(status)
-                                    ).map((order: any) => (
-                                        <div
-                                            key={order._id}
-                                            className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                                        >
-                                            <div className="flex items-center justify-between mb-4">
-                                                <div>
-                                                    <h3 className="font-semibold text-lg">{order._id}</h3>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {order.pickupAddress} → {order.dropoffAddress}
+                                    {status === 'cancelled' ? (
+                                        // Content for cancelled orders tab
+                                        <div className="space-y-6">
+                                            {/* FCL cancelled orders */}
+                                            {getOrdersByStatus('cancelled').length > 0 && (
+                                                <>
+                                                    <h3 className="font-semibold text-lg border-b pb-2">
+                                                        Đơn hàng FCL đã hủy
+                                                    </h3>
+                                                    <div className="space-y-4">
+                                                        {getOrdersByStatus('cancelled').map((order: any) => (
+                                                            <div
+                                                                key={order._id}
+                                                                className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                                                            >
+                                                                <div className="flex items-center justify-between mb-4">
+                                                                    <div>
+                                                                        <h3 className="font-semibold text-lg">
+                                                                            {order._id}
+                                                                        </h3>
+                                                                        <p className="text-sm text-muted-foreground">
+                                                                            {order.pickupAddress} →{' '}
+                                                                            {order.dropoffAddress}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div className="flex items-center space-x-2">
+                                                                        <Badge className="bg-red-100 text-red-800">
+                                                                            Đã hủy
+                                                                        </Badge>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Loại đơn
+                                                                        </p>
+                                                                        <p className="font-medium">FCL</p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Container
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            {order.containerType}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Ngày tạo
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            {dayjs(order.createdAt).format(
+                                                                                'DD/MM/YYYY',
+                                                                            )}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="mt-3">
+                                                                    <p className="text-muted-foreground">Lý do huỷ</p>
+                                                                    <p className="font-medium">
+                                                                        {order.noteCancel || 'Không có lý do'}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {/* LCL cancelled detail orders */}
+                                            {getCancelledLclDetailOrders().length > 0 && (
+                                                <>
+                                                    <h3 className="font-semibold text-lg border-b pb-2 mt-6">
+                                                        Đơn hàng LCL đã hủy
+                                                    </h3>
+                                                    <div className="space-y-4">
+                                                        {getCancelledLclDetailOrders().map((detailOrder: any) => (
+                                                            <div
+                                                                key={detailOrder._id}
+                                                                className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                                                            >
+                                                                <div className="flex items-center justify-between mb-4">
+                                                                    <div>
+                                                                        <h3 className="font-semibold text-lg">
+                                                                            {detailOrder._id}{' '}
+                                                                            <span className="text-sm font-normal text-muted-foreground">
+                                                                                (Thuộc đơn {detailOrder.parentOrder._id}
+                                                                                )
+                                                                            </span>
+                                                                        </h3>
+                                                                        <p className="text-sm text-muted-foreground">
+                                                                            {detailOrder.parentOrder.pickupAddress} →{' '}
+                                                                            {detailOrder.parentOrder.dropoffAddress}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div className="flex items-center space-x-2">
+                                                                        <Badge className="bg-red-100 text-red-800">
+                                                                            Đã hủy
+                                                                        </Badge>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Loại đơn
+                                                                        </p>
+                                                                        <p className="font-medium">LCL</p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Loại hàng
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            {detailOrder.goodType}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Ngày tạo
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            {dayjs(
+                                                                                detailOrder.parentOrder.createdAt,
+                                                                            ).format('DD/MM/YYYY')}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            Khách hàng
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            {detailOrder.user?.fullName || 'N/A'}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="mt-3">
+                                                                    <p className="text-muted-foreground">Lý do huỷ</p>
+                                                                    <p className="font-medium">
+                                                                        {detailOrder.noteCancel || 'Không có lý do'}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {getOrdersByStatus('cancelled').length === 0 &&
+                                                getCancelledLclDetailOrders().length === 0 && (
+                                                    <p className="text-center text-muted-foreground py-8">
+                                                        Không có đơn hàng đã hủy
                                                     </p>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    {getStatusBadge(order.status)}
-                                                    <Button size="sm" onClick={() => handleViewOrder(order)}>
-                                                        Xem chi tiết
-                                                    </Button>
-                                                    {order.status !== 'pending' &&
-                                                        order.status !== 'completed' &&
-                                                        order.status !== 'pendingPayment' &&
-                                                        order.status !== 'confirmed' && (
+                                                )}
+                                        </div>
+                                    ) : (
+                                        // Content for other tabs
+                                        (status === 'pendingPayment'
+                                            ? getOrdersByStatusPayment(status)
+                                            : getOrdersByStatus(status)
+                                        ).map((order: any) => (
+                                            <div
+                                                key={order._id}
+                                                className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                                            >
+                                                <div className="flex items-center justify-between mb-4">
+                                                    <div>
+                                                        <h3 className="font-semibold text-lg">{order._id}</h3>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {order.pickupAddress} → {order.dropoffAddress}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex items-center space-x-2">
+                                                        {getStatusBadge(order.status)}
+                                                        <Button size="sm" onClick={() => handleViewOrder(order)}>
+                                                            Xem chi tiết
+                                                        </Button>
+                                                        {order.status !== 'pending' &&
+                                                            order.status !== 'completed' &&
+                                                            order.status !== 'pendingPayment' &&
+                                                            order.status !== 'confirmed' && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() =>
+                                                                        handleUpdateStatus(order, 'completed')
+                                                                    }
+                                                                >
+                                                                    Hoàn thành đơn
+                                                                </Button>
+                                                            )}
+                                                        {order.status === 'confirmed' && (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline"
-                                                                onClick={() => handleUpdateStatus(order, 'completed')}
+                                                                onClick={() => handleUpdateStatus(order, 'inProgress')}
                                                             >
-                                                                Hoàn thành đơn
+                                                                Bắt đầu vận chuyển
                                                             </Button>
                                                         )}
-                                                    {order.status === 'confirmed' && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => handleUpdateStatus(order, 'inProgress')}
-                                                        >
-                                                            Bắt đầu vận chuyển
-                                                        </Button>
-                                                    )}
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                                    <div>
+                                                        <p className="text-muted-foreground">Container</p>
+                                                        <p className="font-medium">{order.containerType}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-muted-foreground">Giá</p>
+                                                        <p className="font-medium">
+                                                            {order?.price?.toLocaleString()} VNĐ
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-muted-foreground">Ngày tạo</p>
+                                                        <p className="font-medium">
+                                                            {dayjs(order.createdAt).format('DD/MM/YYYY')}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                                <div>
-                                                    <p className="text-muted-foreground">Container</p>
-                                                    <p className="font-medium">{order.containerType}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-muted-foreground">Giá</p>
-                                                    <p className="font-medium">{order?.price?.toLocaleString()} VNĐ</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-muted-foreground">Ngày tạo</p>
-                                                    <p className="font-medium">
-                                                        {dayjs(order.createdAt).format('DD/MM/YYYY')}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-
-                                    {(status === 'pendingPayment'
-                                        ? getOrdersByStatusPayment(status)
-                                        : getOrdersByStatus(status)
-                                    ).length === 0 && (
-                                        <p className="text-center text-muted-foreground py-8">Không có đơn hàng nào</p>
+                                        ))
                                     )}
                                 </div>
                             </CardContent>
@@ -443,6 +627,14 @@ export default function ProviderOrders() {
                                             <p className="text-sm text-muted-foreground">Loại vận chuyển</p>
                                             <Badge>{selectedOrder.detailOrder?.length > 0 ? 'LCL' : 'FCL'}</Badge>
                                         </div>
+                                        {selectedOrder.status === 'cancelled' && (
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Lý do huỷ</p>
+                                                <p className="font-medium text-red-600">
+                                                    {selectedOrder.noteCancel || 'Không có lý do'}
+                                                </p>
+                                            </div>
+                                        )}
                                     </CardContent>
                                 </Card>
 
