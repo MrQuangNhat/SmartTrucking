@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useEffect, useState } from 'react';
-import { Truck, Package, DollarSign } from 'lucide-react';
+import { useEffect, useState, useMemo } from 'react';
+import { Truck, Package, DollarSign, Calculator } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
     requestCreateOrderLclToFcl,
@@ -25,12 +25,28 @@ import {
 } from '@/config/request';
 import dayjs from 'dayjs';
 
+// Helper function to format number with Vietnamese thousand separators
+const formatPrice = (price: number | string): string => {
+    if (!price && price !== 0) return '';
+    return Number(price).toLocaleString('vi-VN');
+};
+
+// Helper function to parse formatted number back to number
+const parseFormattedPrice = (formattedPrice: string): number => {
+    if (!formattedPrice) return 0;
+    return Number(formattedPrice.replace(/\./g, ''));
+};
+
 const StaffFCLPending = () => {
     const { toast } = useToast();
     const [selectedFCLOrder, setSelectedFCLOrder] = useState<string | null>(null);
     const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
+    const [selectedProviderPrice, setSelectedProviderPrice] = useState<number>(0);
     const [orderPrices, setOrderPrices] = useState<{ [key: string]: number }>({});
+    const [formattedOrderPrices, setFormattedOrderPrices] = useState<{ [key: string]: string }>({});
     const [totalPrice, setTotalPrice] = useState<number>(0);
+    const [formattedTotalPrice, setFormattedTotalPrice] = useState<string>('');
+    const [manualPriceMode, setManualPriceMode] = useState<boolean>(false);
 
     const [fclOrders, setFclOrders] = useState([]);
 
@@ -60,13 +76,110 @@ const StaffFCLPending = () => {
             setTransportProviders(res.metadata);
         };
 
-        getTransportProvider();
+        if (selectedFCLOrder) {
+            getTransportProvider();
+        }
     }, [selectedFCLOrder]);
 
     const selectedFCLData = fclOrders.find((order) => order._id === selectedFCLOrder);
 
-    const handlePriceChange = (orderId: string, price: number) => {
-        setOrderPrices((prev) => ({ ...prev, [orderId]: price }));
+    // Calculate total weight of all orders
+    const totalWeight = useMemo(() => {
+        if (!selectedFCLData?.detailOrder?.length) return 0;
+        return selectedFCLData.detailOrder.reduce((acc, order) => acc + (Number(order.weight) || 0), 0);
+    }, [selectedFCLData]);
+
+    // Auto-calculate prices when a provider is selected
+    useEffect(() => {
+        if (!selectedProvider || !selectedFCLData || manualPriceMode) return;
+
+        const provider = transportProviders.find((p) => p.provider._id === selectedProvider);
+        if (!provider) return;
+
+        // Get provider's price
+        const providerPrice = provider?.price || provider?.prices?.[0]?.price || 0;
+        setSelectedProviderPrice(providerPrice);
+
+        // Total price = Provider's price × 1.05
+        const calculatedTotalPrice = Math.round(providerPrice * 1.05);
+        setTotalPrice(calculatedTotalPrice);
+        setFormattedTotalPrice(formatPrice(calculatedTotalPrice));
+
+        // Calculate individual prices based on weight ratio
+        if (totalWeight > 0) {
+            const newOrderPrices = {};
+            const newFormattedOrderPrices = {};
+            selectedFCLData.detailOrder.forEach((order) => {
+                const orderWeight = Number(order.weight) || 0;
+                const weightRatio = orderWeight / totalWeight;
+                const orderPrice = Math.round(calculatedTotalPrice * weightRatio);
+                newOrderPrices[order._id] = orderPrice;
+                newFormattedOrderPrices[order._id] = formatPrice(orderPrice);
+            });
+            setOrderPrices(newOrderPrices);
+            setFormattedOrderPrices(newFormattedOrderPrices);
+        }
+    }, [selectedProvider, selectedFCLData, totalWeight, transportProviders, manualPriceMode]);
+
+    const handlePriceChange = (orderId: string, formattedValue: string) => {
+        setManualPriceMode(true);
+        setFormattedOrderPrices((prev) => ({ ...prev, [orderId]: formattedValue }));
+
+        // Parse the formatted value back to a number
+        const numericValue = parseFormattedPrice(formattedValue);
+        setOrderPrices((prev) => ({ ...prev, [orderId]: numericValue }));
+    };
+
+    const handleTotalPriceChange = (formattedValue: string) => {
+        setManualPriceMode(true);
+        setFormattedTotalPrice(formattedValue);
+
+        // Parse the formatted value back to a number
+        const numericValue = parseFormattedPrice(formattedValue);
+        setTotalPrice(numericValue);
+    };
+
+    // Format the input as the user types
+    const handleInputChange = (orderId: string, value: string) => {
+        // Remove non-numeric characters
+        const numericValue = value.replace(/\D/g, '');
+        if (numericValue === '') {
+            handlePriceChange(orderId, '');
+            return;
+        }
+
+        const formattedValue = formatPrice(numericValue);
+        handlePriceChange(orderId, formattedValue);
+    };
+
+    // Format the total price input as the user types
+    const handleTotalInputChange = (value: string) => {
+        // Remove non-numeric characters
+        const numericValue = value.replace(/\D/g, '');
+        if (numericValue === '') {
+            handleTotalPriceChange('');
+            return;
+        }
+
+        const formattedValue = formatPrice(numericValue);
+        handleTotalPriceChange(formattedValue);
+    };
+
+    // Calculate and update individual prices when total price changes
+    const recalculateOrderPrices = () => {
+        if (!selectedFCLData?.detailOrder?.length || totalWeight <= 0) return;
+
+        const newOrderPrices = {};
+        const newFormattedOrderPrices = {};
+        selectedFCLData.detailOrder.forEach((order) => {
+            const orderWeight = Number(order.weight) || 0;
+            const weightRatio = orderWeight / totalWeight;
+            const orderPrice = Math.round(totalPrice * weightRatio);
+            newOrderPrices[order._id] = orderPrice;
+            newFormattedOrderPrices[order._id] = formatPrice(orderPrice);
+        });
+        setOrderPrices(newOrderPrices);
+        setFormattedOrderPrices(newFormattedOrderPrices);
     };
 
     const handleConfirmOrder = async () => {
@@ -110,8 +223,22 @@ const StaffFCLPending = () => {
         // Reset states
         setSelectedFCLOrder(null);
         setSelectedProvider(null);
+        setSelectedProviderPrice(0);
         setOrderPrices({});
+        setFormattedOrderPrices({});
         setTotalPrice(0);
+        setFormattedTotalPrice('');
+        setManualPriceMode(false);
+    };
+
+    const resetForm = () => {
+        setManualPriceMode(false);
+        setSelectedProvider(null);
+        setSelectedProviderPrice(0);
+        setOrderPrices({});
+        setFormattedOrderPrices({});
+        setTotalPrice(0);
+        setFormattedTotalPrice('');
     };
 
     return (
@@ -158,7 +285,10 @@ const StaffFCLPending = () => {
                                                 <Button
                                                     size="sm"
                                                     className="bg-purple-600 hover:bg-purple-700"
-                                                    onClick={() => setSelectedFCLOrder(order._id)}
+                                                    onClick={() => {
+                                                        setSelectedFCLOrder(order._id);
+                                                        resetForm();
+                                                    }}
                                                 >
                                                     Xử lý
                                                 </Button>
@@ -176,6 +306,10 @@ const StaffFCLPending = () => {
                                                     <Card>
                                                         <CardHeader>
                                                             <CardTitle className="text-lg">Chi tiết đơn LCL</CardTitle>
+                                                            <CardDescription>
+                                                                Tổng trọng lượng: {totalWeight.toLocaleString('vi-VN')}{' '}
+                                                                kg
+                                                            </CardDescription>
                                                         </CardHeader>
                                                         <CardContent>
                                                             {order.detailOrder.length > 0 ? (
@@ -194,6 +328,16 @@ const StaffFCLPending = () => {
                                                                                         {lclOrder.user.phone}
                                                                                     </p>
                                                                                 </div>
+                                                                                {totalWeight > 0 && (
+                                                                                    <Badge variant="outline">
+                                                                                        {(
+                                                                                            (Number(lclOrder.weight) /
+                                                                                                totalWeight) *
+                                                                                            100
+                                                                                        ).toFixed(1)}
+                                                                                        % của tổng trọng lượng
+                                                                                    </Badge>
+                                                                                )}
                                                                             </div>
                                                                             <div className="grid grid-cols-2 gap-4 text-sm">
                                                                                 <div>
@@ -221,15 +365,18 @@ const StaffFCLPending = () => {
                                                                                 </Label>
                                                                                 <Input
                                                                                     id={`price-${lclOrder.id}`}
-                                                                                    type="number"
+                                                                                    type="text"
                                                                                     placeholder="Nhập giá..."
+                                                                                    disabled
                                                                                     value={
-                                                                                        orderPrices[lclOrder._id] || ''
+                                                                                        formattedOrderPrices[
+                                                                                            lclOrder._id
+                                                                                        ] || ''
                                                                                     }
                                                                                     onChange={(e) =>
-                                                                                        handlePriceChange(
+                                                                                        handleInputChange(
                                                                                             lclOrder._id,
-                                                                                            Number(e.target.value),
+                                                                                            e.target.value,
                                                                                         )
                                                                                     }
                                                                                     className="mt-1"
@@ -253,6 +400,9 @@ const StaffFCLPending = () => {
                                                                 <CardTitle className="text-lg">
                                                                     Chọn đơn vị vận tải
                                                                 </CardTitle>
+                                                                <CardDescription>
+                                                                    Giá tổng sẽ được tính = Giá vận tải × 1.05
+                                                                </CardDescription>
                                                             </CardHeader>
                                                             <CardContent>
                                                                 <div className="space-y-3">
@@ -260,15 +410,17 @@ const StaffFCLPending = () => {
                                                                         <div
                                                                             key={provider.provider._id}
                                                                             className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                                                                                selectedProvider === provider._id
+                                                                                selectedProvider ===
+                                                                                provider.provider._id
                                                                                     ? 'border-purple-500 bg-purple-50'
                                                                                     : 'border-gray-200 hover:border-gray-300'
                                                                             }`}
-                                                                            onClick={() =>
+                                                                            onClick={() => {
                                                                                 setSelectedProvider(
                                                                                     provider.provider._id,
-                                                                                )
-                                                                            }
+                                                                                );
+                                                                                setManualPriceMode(false);
+                                                                            }}
                                                                         >
                                                                             <div className="flex justify-between items-start">
                                                                                 <div>
@@ -288,9 +440,22 @@ const StaffFCLPending = () => {
                                                                                 <div className="text-right">
                                                                                     <div className="font-medium">
                                                                                         {provider?.price
-                                                                                            ? provider?.price.toLocaleString()
-                                                                                            : provider?.prices[0]?.price.toLocaleString()}
+                                                                                            ? provider?.price.toLocaleString(
+                                                                                                  'vi-VN',
+                                                                                              )
+                                                                                            : provider?.prices[0]?.price.toLocaleString(
+                                                                                                  'vi-VN',
+                                                                                              )}
                                                                                         đ/km
+                                                                                    </div>
+                                                                                    <div className="text-sm text-green-600 mt-1">
+                                                                                        Giá tổng:{' '}
+                                                                                        {Math.round(
+                                                                                            (provider?.price ||
+                                                                                                provider?.prices[0]
+                                                                                                    ?.price) * 1.05,
+                                                                                        ).toLocaleString('vi-VN')}
+                                                                                        đ
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
@@ -304,6 +469,10 @@ const StaffFCLPending = () => {
                                                             <Card>
                                                                 <CardHeader>
                                                                     <CardTitle className="text-lg">Giá tổng</CardTitle>
+                                                                    <CardDescription>
+                                                                        Giá đã được tính tự động dựa trên trọng lượng
+                                                                        của mỗi đơn hàng
+                                                                    </CardDescription>
                                                                 </CardHeader>
                                                                 <CardContent>
                                                                     <div className="space-y-4">
@@ -311,18 +480,29 @@ const StaffFCLPending = () => {
                                                                             <Label htmlFor="total-price">
                                                                                 Tổng giá đơn FCL (VNĐ)
                                                                             </Label>
-                                                                            <Input
-                                                                                id="total-price"
-                                                                                type="number"
-                                                                                placeholder="Nhập tổng giá..."
-                                                                                value={totalPrice || ''}
-                                                                                onChange={(e) =>
-                                                                                    setTotalPrice(
-                                                                                        Number(e.target.value),
-                                                                                    )
-                                                                                }
-                                                                                className="mt-1"
-                                                                            />
+                                                                            <div className="flex gap-2">
+                                                                                <Input
+                                                                                    id="total-price"
+                                                                                    type="text"
+                                                                                    placeholder="Nhập tổng giá..."
+                                                                                    value={formattedTotalPrice}
+                                                                                    disabled
+                                                                                    onChange={(e) =>
+                                                                                        handleTotalInputChange(
+                                                                                            e.target.value,
+                                                                                        )
+                                                                                    }
+                                                                                    className="mt-1"
+                                                                                />
+                                                                                <Button
+                                                                                    variant="outline"
+                                                                                    className="mt-1"
+                                                                                    onClick={recalculateOrderPrices}
+                                                                                    title="Phân bổ lại giá theo trọng lượng"
+                                                                                >
+                                                                                    <Calculator className="h-4 w-4" />
+                                                                                </Button>
+                                                                            </div>
                                                                         </div>
                                                                         <div className="pt-4 border-t">
                                                                             <Button
